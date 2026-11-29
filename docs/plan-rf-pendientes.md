@@ -1,60 +1,48 @@
-# Detalle de los requerimientos pendientes - APF2 hacia APF3
+# Cierre funcional y trazabilidad RF-03, RF-04, RF-08 y RF-09
 
-Este documento desglosa los cuatro requerimientos funcionales que el
-APF2 declaro pendientes y propone, para cada uno, su alcance tecnico,
-dependencias, modelo de datos, API, validaciones, evidencia esperada y
-tareas estimadas. Es la base del "cierre funcional" previsto en el plan
-de continuidad hacia el APF3.
-
----
-
-## 0.bis Estado de implementacion en el backend (APF2 -> APF3)
-
-En el backend (`app/backend-enao-ti`) ya esta implementada la parte tecnica
-de los cuatro RF, con estas piezas concretas:
-
-| RF | Piezas implementadas en el backend |
-|---|---|
-| RF-03 | `FilesProperties` (limites y lista blanca por variables de entorno), `ObjectStorageAdapter` + `FilesystemObjectStorage` y `S3ObjectStorage` (con `S3Client`/`S3Presigner`), `ApplicantDocument`, `ApplicantDocumentRepository`, `DocumentService`, `DocumentController` y `DocumentAdminController`, deteccion de tipo por magic bytes y `sha256`. |
-| RF-04 | `Comprobante`, `ComprobanteRepository`, `ComprobanteService`, `ComprobanteController` y `MinimalPdfWriter` (generador de PDF sin dependencias externas, con `Helvetica` y `WinAnsiEncoding`). |
-| RF-08 | `ReportEntity`/`ReportRepository` (agregaciones JPQL por periodo, sede, institucion y estado), `ReportService`, `ReportController` y exportacion en JSON, CSV y PDF. |
-| RF-09 | `docker/compose-helpdesk.yaml` con FreeScout, su base de datos y su volumen; proxy de entrada por `location /soporte/` en `docker/nginx-frontend.conf`; variables en `config/ejemplos.env`. |
-
-Lo que queda pendiente del cierre funcional (no implementado en el backend):
-
-- Pantallas del frontend para subir documentos, descargar el comprobante y
-  consultar los reportes (el backend ya expone los endpoints REST).
-- Indices de reportes aplicados en la base de datos real (estan en
-  `docs/sql/schema-complementario.sql`) y medicion con `EXPLAIN`.
-- Cache de resultados en RF-08.
-- Configuracion real del correo y del bucket de objetos en el despliegue.
+Este documento conserva el alcance tecnico del cierre funcional de los
+requerimientos declarados pendientes en APF2 y registra su estado actual.
+Las secciones RF-03, RF-04, RF-08 y RF-09 conservan el detalle historico
+de diseno y tareas. El estado operativo vigente esta al inicio del
+documento y en la evidencia `E-07`.
 
 ---
 
-## 0. Contexto y precondiciones
+## 0. Estado vigente del cierre funcional
 
-Los cuatro pendientes, tal como figuran en la matriz de trazabilidad y
-en el informe (secciones 2.1 y 12.2), son:
+Los cuatro requerimientos declarados pendientes en APF2 tienen el siguiente
+estado en esta version del Proyecto Final:
 
-| ID | Requerimiento | Estado en el APF2 | Motivo del pendiente |
+| ID | Requerimiento | Estado actual | Observacion |
 |---|---|---|---|
-| RF-03 | Adjuntar documentos y validar tamano | No implementado | Requiere almacenamiento de objetos (S-02) |
-| RF-04 | Comprobante de inscripcion descargable | No implementado | Requiere generacion de PDF |
-| RF-08 | Reportes por periodo, sede, institucion y estado | No implementado | Cierre funcional pendiente |
-| RF-09 | Mesa de ayuda con tickets | No implementado | SaaS externo en el diseno del APF1 |
+| RF-03 | Adjuntar documentos y validar tamano | Implementado y verificado | Usa almacenamiento local persistente en Docker; S3 sigue como diseno productivo. |
+| RF-04 | Comprobante de inscripcion descargable | Implementado y verificado | PDF generado internamente con serial y SHA-256. |
+| RF-08 | Reportes por periodo, sede, institucion y estado | Implementado y verificado | Endpoints y panel listos; falta evidencia de indices/carga. |
+| RF-09 | Mesa de ayuda con tickets | Parcialmente implementado | Cambio de Freshdesk a FreeScout self-hosted; falta caso extremo a extremo. |
 
-Precondiciones tecnicas que habilitan el cierre funcional:
+---
 
-1. **Bucket de objetos (S-02)** para RF-03 y la parte de adjuntos de
-   tickets (RF-09). En el diseno AWS es Amazon S3; en el laboratorio
-   Docker/Kubernetes es un bucket compatible (por ejemplo MinIO) que se
-   declara en el `compose.yaml` separado del servicio de datos.
-2. **Ingress/proxy** que configure el tamano maximo de cuerpo de peticion
-   para que el limite del backend no se corte antes por el proxy.
-3. **Servicio de correo transaccional** para notificaciones de estado y
-   de tickets (es condicion en el plan del APF3).
-4. Roles JWT ya implementados en el backend (`ADMIN`, `MAINTAINER`,
-   `APPLICANT`), que se reutilizan tal cual.
+### 0.1 Detalle de estado y pendientes
+
+RF-03, RF-04 y RF-08 estan implementados en backend, frontend y despliegue
+en Docker, y fueron verificados end-to-end con 28 de 28 comprobaciones
+positivas en `docs/evidencias/E-07-ciclo-funcional-rf.md`.
+
+| RF | Estado | Implementacion principal | Verificacion |
+|---|---|---|---|
+| RF-03 | Implementado y verificado | Limites, storage adapter, `DocumentService`/`DocumentController`, panel de documentos, revision administrativa, SHA-256 y validacion por magic bytes | `E-07` |
+| RF-04 | Implementado y verificado | Generacion de PDF, serial, hash, almacenamiento, descarga, anulacion y verificacion publica | `E-07` |
+| RF-08 | Implementado y verificado | Agregaciones, endpoints JSON/CSV/PDF y `ReportsPanel` | `E-07` |
+| RF-09 | Implementado localmente | `docker/compose-helpdesk.yaml`, base y volumen dedicadas para FreeScout, ruta directa `http://localhost:8081/login` y script `verificar-rf09.sh` | Pendiente `E-08` |
+
+Lo que queda pendiente para el Proyecto Final:
+
+- Crear el ticket desde `http://localhost:8081/login`, responderlo desde el rol de personal
+  y registrar la persistencia del ticket tras reiniciar su base de datos.
+- Ejecutar los indices de RF-08 con `EXPLAIN` y registrar la mejora.
+- Evaluar cache de resultados en RF-08 si la prueba de carga la justifica.
+- Definir la configuracion real de correo y bucket de objetos para el
+  despliegue de produccion o declararla como limitacion.
 
 ---
 
@@ -85,7 +73,7 @@ Criterios de aceptacion propuestos:
 |---|---|---|
 | Bucket de objetos | No se puede almacenar el archivo fuera de la BD | MinIO en el laboratorio o Amazon S3 en el diseno AWS |
 | Proxy/Ingress con tamano de cuerpo | El proxy corta la subida antes del backend | Configurar `client_max_body_size` en Nginx y el Ingress |
-| Servicio de correo | Notificacion de rechazo/validacion | Condicion del plan del APF3 |
+| Servicio de correo | Notificacion de rechazo/validacion | Condicion del plan del Proyecto Final |
 
 ### 1.3 Modelo de datos propuesto
 
@@ -155,7 +143,7 @@ Codigos de error consistentes: `400` si falta un campo, `401` sin token,
 | Opcion | Uso real en el proyecto | Ventaja | Limitacion |
 |---|---|---|---|
 | Amazon S3 | Diseno del APF1 / APF2 (SIMULADO) | Es el recurso que la arquitectura ya contempla | No se desplegara en el laboratorio academico |
-| MinIO en Docker | Verificacion local del APF3 | Compatibilidad con la API de S3 y costo cero | Consume recursos del host de laboratorio |
+| MinIO en Docker | Verificacion local del Proyecto Final | Compatibilidad con la API de S3 y costo cero | Consume recursos del host de laboratorio |
 | Volumen Docker + disco local | Ultimo recurso | Sin dependencias externas | No es almacenamiento de objetos y no escala |
 
 Recomendacion: implementar el adapter contra la **API de S3** y apuntar a
@@ -351,7 +339,7 @@ SQL directa durante la verificacion.
   filtros.
 - Mensaje claro cuando un filtro devuelve cero resultados.
 - Registro de quien consulto cada reporte (tabla `report_access_log`) si
-  se requiere trazabilidad completa en el APF3.
+  se requiere trazabilidad completa en el Proyecto Final.
 
 ### 3.6 Tareas y evidencia esperada
 
@@ -372,7 +360,7 @@ SQL directa durante la verificacion.
 ### 4.1 Alcance y cambio desde el APF1
 
 En el APF1 el requerimiento apuntaba a **Freshdesk**, un SaaS externo.
-Para el APF3 se propone una **instancia self-hosted open source,
+Para el Proyecto Final se propone una **instancia self-hosted open source,
 personalizable mediante variables de entorno**, que se despliega como un
 servicio mas dentro del mismo enfoque de orquestacion:
 
@@ -383,7 +371,7 @@ servicio mas dentro del mismo enfoque de orquestacion:
   proyecto, incluidas credenciales de base de datos y de correo.
 
 El cambio de alcance (Freshdesk -> mesa de ayuda self-hosted) debe
-reflejarse en la matriz de trazabilidad del APF3.
+reflejarse en la matriz de trazabilidad del Proyecto Final.
 
 ### 4.2 Comparativa de opciones open source
 
@@ -460,9 +448,9 @@ que la configuracion quede versionada sin credenciales.
    contenedor de la mesa de ayuda y, si el proyecto lo exige, su propia
    base de datos.
 2. **Red**: la mesa de ayuda se une a `apf2_private` para hablar con su
-   base de datos, y **no publica ningun puerto en el host**. El acceso
-   del usuario pasa por el mismo proxy/Ingress del portal, en una ruta
-   dedicada (por ejemplo `https://portal/soporte`) o en un subdominio.
+    base de datos, y el propio servicio queda publicado en el host con el puerto dedicado 8081.
+    El acceso del usuario se hace por `http://localhost:8081/login`.
+
 3. **Persistencia propia**: un volumen para la base de datos de la mesa
    de ayuda y otro para sus adjuntos, de modo que no se compartan
    volumes con la base de datos de la aplicacion.
@@ -486,7 +474,7 @@ que la configuracion quede versionada sin credenciales.
 | Dependencias adicionales (Redis, Elasticsearch, PostgreSQL) | Complejidad de orquestacion | Preferir una imagen con menos dependencias, o deshabilitar las opcionales |
 | La configuracion por variables de entorno no cubre todo | Configuracion manual fuera del control de versiones | Documentar los pasos manuales en la guia de evidencias |
 | Licencia con alcance copyleft (AGPL) o clausula de external deployment (OSL) | Obligacion de compartir cambios | Registrar la licencia en la matriz y en el informe; no distribuir binarios modificados |
-| La mesa de ayuda se convierte en un subproyecto mayor que el cierre funcional | Retraso del APF3 | Acotar el alcance: levantar el contenedor, configurar correo, y un ticket de prueba de extremo a extremo |
+| La mesa de ayuda se convierte en un subproyecto mayor que el cierre funcional | Retraso del Proyecto Final | Acotar el alcance: levantar el contenedor, configurar correo, y un ticket de prueba de extremo a extremo |
 
 ### 4.7 Tareas y evidencia esperada
 
@@ -517,7 +505,7 @@ RF-09.
 | RF-09 | Mesa de ayuda self-hosted open source | 0 h (opcional API) | 0 h | 15 h (contenedor + integracion) | **15-20 h** |
 | **Total** | | **38 h** | **22 h** | **22 h** | **82-87 h** |
 
-Orden previsto dentro del APF3 (alineado con los hitos semanales del
+Orden previsto dentro del Proyecto Final (alineado con los hitos semanales del
 plan de continuidad):
 
 | Hito | Trabajo |
@@ -539,7 +527,7 @@ plan de continuidad):
 | La mesa de ayuda introduce dependencias pesadas | Complejidad de orquestacion | Preferir una imagen con menos dependencias; documentar lo que se deshibilita |
 | Los datos personales aparecen en reportes o logs | Incumplimiento de la Ley N.o 29733 | Reportes con conteos y anonimizacion; revision de logs antes de centralizarlos |
 
-## 7. Checklist de evidencias para el APF3
+## 7. Checklist de evidencias para el Proyecto Final
 
 Para cada RF, la evidencia debe incluir al menos:
 

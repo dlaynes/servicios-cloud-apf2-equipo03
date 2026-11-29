@@ -46,10 +46,10 @@ servicios-cloud-apf2-equipo04/
 | `docs/topologia-red.md` | Redes, CIDR, matriz de accesos, reglas de seguridad y verificacion del aislamiento |
 | `docs/inventario-computo-almacenamiento.md` | Inventario de recursos con estado, configuracion y validacion |
 | `docs/matriz-trazabilidad.md` | Requisito -> componente -> archivo -> evidencia, y trazabilidad de las correcciones |
-| `docs/plan-apf3.md` | Continuidad hacia orquestacion, integracion, escalabilidad y monitoreo |
+| `docs/pendientes-proyecto-final.md` | Pendientes, criterios y evidencia del Proyecto Final |
 | `infra/network/README.md` | Equivalencia entre el laboratorio Docker y la VPC de AWS |
-| `docs/arquitectura.png`, `docs/topologia-red.png` | Diagramas con leyenda y flujos |
-| `docs/evidencias/` | Registro E-01 a E-06 |
+| `docs/arquitectura.svg`, `docs/topologia-red.svg` | Diagramas con leyenda y flujos |
+| `docs/evidencias/` | Registro E-01 a E-07 |
 | `docs/informe-apf2.pdf` | Informe tecnico final (entregable) |
 
 ## Control de secretos
@@ -120,7 +120,7 @@ sustentacion pueda seguir la evolucion del proyecto:
 | Correccion del backend | Perfiles `dev`/`prod`, endpoint de salud, CORS parametrizado, sembrado seguro |
 | Correccion del frontend | Correccion de la doble codificacion en `vite.config.ts` |
 | Documentacion | `README.md` y el conjunto de documentos de `docs/` |
-| Evidencias | Registro E-01 a E-06 en `docs/evidencias/` |
+| Evidencias | Registro E-01 a E-07 en `docs/evidencias/` |
 
 La atribucion de cada commit se deja explicita en el mensaje, de modo que
 en la sustentacion se pueda identificar la contribucion de cada

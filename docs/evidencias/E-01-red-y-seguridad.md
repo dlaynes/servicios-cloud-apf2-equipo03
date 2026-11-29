@@ -93,4 +93,4 @@ docker ps --format 'table {{.Names}}\t{{.Ports}}'
 - `infra/cloud/security-groups.tf`
 - `infra/network/README.md`
 - `docs/topologia-red.md`
-- `docs/topologia-red.png`
+- `docs/topologia-red.svg`

@@ -37,6 +37,8 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/api/health").permitAll()
+                .requestMatchers("/actuator/health", "/actuator/prometheus").permitAll()
+                .requestMatchers("/actuator/**").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/applicants").permitAll()
                 // RF-04: la verificacion publica del comprobante por serial no exige token
                 .requestMatchers(HttpMethod.GET, "/api/comprobantes/**").permitAll()

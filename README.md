@@ -1,15 +1,15 @@
-# APF2 - Servicios Cloud | Plataforma Cloud para ASPEFO
+# Proyecto Final - Servicios Cloud | Plataforma Cloud para ASPEFO
 
-Avance Final 2 (APF2) del curso **Servicios Cloud (100000S91T)**.
-Implementacion de la infraestructura base, la red virtual segmentada y
-la contenerizacion de la plataforma de ASPEFO: **Portal Institucional**
-y **Sistema de Inscripcion al ENAO**.
+Proyecto Final del curso **Servicios Cloud (100000S91T)**, construido sobre
+el avance APF2 de la plataforma de ASPEFO: **Portal Institucional**,
+**Sistema de Inscripcion al ENAO**, cierre funcional de RF-03/RF-04/RF-08
+y base de la mesa de ayuda RF-09.
 
 | Dato | Valor |
 |---|---|
 | Titulo | IMPLEMENTACION DE UNA PLATAFORMA CLOUD PARA EL PORTAL INSTITUCIONAL Y EL SISTEMA DE INSCRIPCION AL ENAO DE ASPEFO |
 | Organizacion | ASPEFO (Asociacion Peruana de Facultades de Odontologia) |
-| Curso | Servicios Cloud (100000S91T) - Semana 12 - APF2 |
+| Curso | Servicios Cloud (100000S91T) - Semana 16 - PF |
 | Docente | Rodriguez Vilcarromero, Carlos Daniel |
 | Seccion | 42880 |
 | Integrantes | Laynes Gonzales, Donato Cassel (U23201439); Puma Polo, Paolo Ricardo (U21300760); Quispe Rodriguez, Marita Lizet (U23209774) |
@@ -18,7 +18,6 @@ y **Sistema de Inscripcion al ENAO**.
 ## 1. Que contiene este repositorio
 
 ```text
-servicios-cloud-apf2-equipo04/
 |-- README.md                 Este documento
 |-- app/                      Codigo de la solucion
 |   |-- aspefo-demo/          Frontend React + Vite (portal institucional y ENAO)
@@ -26,7 +25,7 @@ servicios-cloud-apf2-equipo04/
 |-- docker/
 |   |-- Dockerfile.backend    Build multi-stage del backend
 |   |-- Dockerfile.frontend   Build multi-stage del frontend
-|   |-- nginx-frontend.conf   SPA + proxy inverso hacia la API y la mesa de ayuda
+|   |-- nginx-frontend.conf   SPA + proxy inverso hacia la API (mesa de ayuda en puerto 8081)
 |   |-- compose.yaml          Orquestacion del portal, el backend y la base de datos
 |   `-- compose-helpdesk.yaml Orquestacion de la mesa de ayuda (RF-09, FreeScout)
 |-- infra/
@@ -36,7 +35,7 @@ servicios-cloud-apf2-equipo04/
 |   `-- network/README.md     Equivalencia Docker <-> AWS
 |-- config/ejemplos.env       Variables de ejemplo, sin secretos
 |-- docs/                     Documentacion tecnica, evidencias y guias
-|   `-- sql/                  Esquema e indices de los RF pendientes del APF3
+|   `-- sql/                  Indices complementarios para RF-03, RF-04 y RF-08
 |-- scripts/                  Utilidades de verificacion
 `-- evidencias/               Capturas y salidas de consola
 ```
@@ -45,7 +44,7 @@ servicios-cloud-apf2-equipo04/
 
 El frontend (`app/aspefo-demo`) y el backend (`app/backend-enao-ti`) forman
 **parte de este repositorio**: no hay submodulos, de modo que la revision del
-APF3 puede hacerse clonando un unico repositorio. Los origenes con sus
+Proyecto Final puede hacerse clonando un unico repositorio. Los origenes con sus
 respectivos historiales son:
 
 | Ruta | Repositorio de origen |
@@ -94,20 +93,17 @@ cp config/ejemplos.env .env
 | `MYSQL_ROOT_PASSWORD` | Si | Contrasena del usuario `root` de MySQL. |
 | `JWT_SECRET` | Si | Secreto de firma de los tokens JWT (HS256). Minimo 32 bytes. |
 | `CORS_ALLOWED_ORIGINS` | No | Origenes permitidos, separados por coma. Por defecto `http://localhost:8080`. |
-| `ENAO_SEED_ENABLED` | No | Activa el sembrado de usuarios y de un postulante de ejemplo. En el despliegue con contenedores va `false`; en el perfil dev con H2 va `true`. |
-| `ENAO_SEED_ADMIN_PASSWORD`, `ENAO_SEED_MAINTAINER_PASSWORD`, `ENAO_SEED_DEMO_PASSWORD` | Solo con el sembrado activo | Contraseñas de los tres usuarios que crea el sembrado. Sin efecto con `ENAO_SEED_ENABLED=false`. |
-| `ADMIN_PASSWORD` | Con el bootstrap del administrador | Contraseña con la que el backend crea al usuario `admin` en el primer arranque, sin datos de ejemplo. Es lo que habilita la revision de documentos y los reportes. |
-| `ADMIN_USERNAME` | No | Nombre del usuario del personal. Por defecto `admin`. |
-| `ADMIN_BOOTSTRAP_ENABLED` | No | Permite apagar el bootstrap en un entorno que ya tiene usuarios. |
+
+
 
 ### Sembrado de datos y usuario del personal
 
-El despliegue con contenedores define `ENAO_SEED_ENABLED=false`: no crea
-usuarios ni postulantes de ejemplo, y las tres contrasenas `ENAO_SEED_*`
-quedan sin efecto. Con el sembrado apagado, quien abre los paneles de
-revision y de reportes necesita un usuario administrador, y ese lo crea
-`AdminBootstrap` en el primer arranque con la contrasena de `ADMIN_PASSWORD`
-(idempotente: solo crea si la tabla `users` esta vacia).
+El backend ya no depende de un switch en el entorno:
+`DataSeeder` revisa directamente si las tablas `users` y `applicants` estan
+vacias. Si la tabla tiene datos, omite la insercion. Si esta vacia y llegan
+las contrasenas, crea los usuarios iniciales y el postulante de ejemplo
+Si las contrasenas van vacias, `AdminBootstrap` puede crear al administrador
+la primera vez con `ADMIN_PASSWORD`.
 
 Como indicador de estado, `/api/health` devuelve tambien `adminAccount`:
 
@@ -116,42 +112,19 @@ Como indicador de estado, `/api/health` devuelve tambien `adminAccount`:
 ```
 
 `CONFIGURED` significa que hay un usuario de personal; `MISSING`, que no, y que
-definir `ADMIN_PASSWORD` (o encender el sembrado con sus contrasenas) es lo que
-hace falta. Ese valor es un metadato tecnico, no un dato de negocio, y no expone
+definir `ADMIN_PASSWORD` es lo que hace falta. Ese valor es un metadato tecnico, no un dato de negocio, y no expone
 credenciales.
 
-### Habilitar el sembrado temporalmente en el despliegue
+### Sembrado por tablas vacias
 
-En una instalacion con la base de datos vacia el sembrado apagado no crea las
-cuentas de demostracion. El procedimiento para prepararlas de forma controlada
-es encenderlo, definir las contrasenas locales, verificar y volver a apagarlo
-(sin versionar esos valores: van en el `.env`):
+El backend no depende de un switch en el entorno. Controla el seed por vacios:
 
-```bash
-# 1) en el .env, las contrasenas de los tres usuarios que se crearan
-ENAO_SEED_ENABLED=true
-ENAO_SEED_ADMIN_PASSWORD=<contrasena-aleatoria>
-ENAO_SEED_MAINTAINER_PASSWORD=<contrasena-aleatoria>
-ENAO_SEED_DEMO_PASSWORD=<contrasena-aleatoria>
+- `users` vacia y `ENAO_SEED_ADMIN_PASSWORD` + `ENAO_SEED_MAINTAINER_PASSWORD` configuradas: inserta los usuarios.
+- `applicants` vacia y `ENAO_SEED_DEMO_PASSWORD` configurada: inserta el postulante y su resultado.
+- Cualquiera de las dos tablas con datos: el seed se omite.
+- Contraseñas vacias: no hay inserciones.
 
-# 2) recrear el backend para que lea el .env nuevo
-docker compose -f docker/compose.yaml --env-file .env build backend
-docker compose -f docker/compose.yaml --env-file .env up -d
-
-# 3) comprobar que quedaron las cuentas y que el sembrado se reconoce
-curl -s http://localhost:8080/api/health
-docker compose -f docker/compose.yaml --env-file .env logs backend --tail 60
-
-# 4) volver a apagar el sembrado y recrear el backend
-#    (quita ENAO_SEED_ENABLED=true y las contrasenas del .env)
-docker compose -f docker/compose.yaml --env-file .env up -d
-curl -s http://localhost:8080/api/health
-```
-
-Desactivar el sembrado **no** elimina los usuarios ni los datos ya creados en
-MySQL: quedan disponibles para las siguientes corridas; y el sembrado de nuevo
-con `ENAO_SEED_ENABLED=true` en una base que ya tiene usuarios no los duplica
-porque el inicializador ya evita las inserciones repetidas.
+Esto sirve tanto para desarrollo como para el despliegue con contenedores.
 
 Generar secretos aleatorios:Generar secretos aleatorios:
 
@@ -242,7 +215,28 @@ como UTF-8 estricto y que no hay caracteres de control C1, que son la
 huella de una doble codificacion. Es una comprobacion de referencia del
 proyecto: todo el codigo se versiona en UTF-8 sin BOM.
 
-### 6.3 Comprobaciones manuales de la aplicacion
+### 6.3 Mesa de ayuda (RF-09)
+
+```bash
+bash scripts/verificar-rf09.sh http://localhost:8081/login
+```
+
+La mesa de ayuda queda publicada en `http://localhost:8081/login` y el portal enlaza a este borde dedicado.
+
+### 6.3 Verificacion de monitoreo
+
+```bash
+bash scripts/verificar-monitoring.sh http://localhost:8080 http://localhost:3000
+```
+
+El stack de monitoreo local usa Prometheus y Grafana definidos en
+`docker/compose-monitoring.yaml`. Para iniciar:
+
+```bash
+docker compose -f docker/compose-monitoring.yaml --env-file .env up -d
+```
+
+### 6.4 Comprobaciones manuales de la aplicacion
 
 ```bash
 # Estado del backend
@@ -259,6 +253,18 @@ docker network inspect apf2_private --format '{{.Internal}}'
 
 # Persistencia: reiniciar la base de datos no debe borrar los datos
 docker compose -f docker/compose.yaml restart db
+```
+
+### 6.5 Prueba de carga
+
+```bash
+bash scripts/prueba-carga.sh http://localhost:8080/api/health 40
+```
+
+### 6.6 Prueba de resiliencia
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\prueba-resiliencia.ps1 -BaseUrl http://localhost:8080 -EnvFile .env
 ```
 
 ## 7. Arquitectura en resumen
@@ -292,8 +298,7 @@ Detalle completo en `docs/topologia-red.md` y `docs/arquitectura.md`.
 
 ## 8. Estado real de los componentes
 
-El documento del APF2 distingue tres estados. Este es el estado
-verificable a la fecha de entrega:
+El proyecto distingue tres estados. Este es el estado verificable en la version actual:
 
 | Componente | Estado | Detalle |
 |---|---|---|
@@ -302,9 +307,13 @@ verificable a la fecha de entrega:
 | Imagenes multi-stage | **IMPLEMENTADO** | Backend: solo el JAR sobre JRE Alpine, usuario no-root. Frontend: solo el build sobre Nginx. |
 | Persistencia de datos | **IMPLEMENTADO** | Volumen Docker `apf2_db_data` para MySQL. |
 | API REST ENAO | **IMPLEMENTADO** | Login con JWT, roles ADMIN/MAINTAINER/APPLICANT, ciclo de postulacion y resultados verificado. |
+| RF-03 documentos | **IMPLEMENTADO** | Subida, validacion de contenido y tamano, SHA-256, revision y persistencia verificadas por E-07. |
+| RF-04 comprobante | **IMPLEMENTADO** | Generacion de PDF, serial, hash, verificacion publica y anulacion verificadas por E-07. |
+| RF-08 reportes | **IMPLEMENTADO** | Agregaciones por estado, periodo, sede e institucion y exportaciones verificadas por E-07. |
+| RF-09 mesa de ayuda | **PARCIALMENTE IMPLEMENTADO** | FreeScout tiene compose, red y volumen; falta el ticket extremo a extremo desde el portal. |
 | Portal institucional | **IMPLEMENTADO** | Frontend React compilado, 0 errores de TypeScript. |
 | VPC de AWS, RDS, ALB, NAT | **SIMULADO** | Definido en `infra/cloud/` con Terraform; no desplegado en AWS. |
-| Monitoreo y alertas | **PARCIALMENTE IMPLEMENTADO** | Logs de contenedor con rotacion y healthchecks; no hay metricas ni alarmas centralizadas. |
+| Monitoreo y alertas | **IMPLEMENTADO LOCALMENTE** | Prometheus y Grafana local; backend expone `/actuator/prometheus`. Falta ejecutar la corrida final de evidencia. |
 
 > No se afirma en ningun documento que exista un despliegue en la nube.
 > Los recursos de AWS son el diseno del destino, no un despliegue
@@ -318,10 +327,11 @@ verificable a la fecha de entrega:
 | `docs/topologia-red.md` | Subredes, rutas, puertos y reglas de seguridad. |
 | `docs/inventario-computo-almacenamiento.md` | Inventario de recursos con estado. |
 | `docs/matriz-trazabilidad.md` | Requisito -> componente -> archivo -> evidencia. |
-| `docs/plan-apf3.md` | Continuidad hacia orquestacion, escalabilidad y monitoreo. |
-| `docs/evidencias/` | Evidencias E-01 a E-06. |
+| `docs/pendientes-proyecto-final.md` | Pendientes y criterios del Proyecto Final. |
+| `docs/informe-proyecto-final.md` | Informe tecnico final en formato texto. |
+| `docs/evidencias/` | Evidencias E-01 a E-11. |
 | `infra/network/README.md` | Equivalencia entre Docker y AWS. |
-| `docs/guia-verificacion-evidencias.md` | Guia general ordenada para verificar E-01 a E-06. |
+| `docs/guia-verificacion-evidencias.md` | Guia general ordenada para verificar E-01 a E-11. |
 | `docs/floci-cli.md` | Guia opcional del emulador AWS (Floci) para pruebas locales. |
-| `docs/plan-rf-pendientes.md` | Detalle tecnico de RF-03, RF-04, RF-08 y RF-09. |
-| `docs/sql/schema-complementario.sql` | Esquema e indices de los RF pendientes del APF3. |
+| `docs/plan-rf-pendientes.md` | Cierre tecnico y trazabilidad de RF-03, RF-04, RF-08 y RF-09. |
+| `docs/sql/schema-complementario.sql` | Esquema e indices complementarios usados por RF-03, RF-04 y RF-08. |

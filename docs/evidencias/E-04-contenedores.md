@@ -1,12 +1,13 @@
 # E-04 - Contenerizacion y comunicacion entre servicios
 
-**Que demuestra:** que los tres componentes estan definirios en
+**Que demuestra:** que los tres componentes estan definidos en
 contenedores, que la configuracion es valida, que la construccion es
 multi-stage y que existe un mecanismo ordenado de arranque y de
 comprobacion de salud.
 
-**Estado:** IMPLEMENTADO. La construccion y ejecucion real de las imagenes
-queda pendiente de ejecutarse en la maquina del equipo (ver abajo).
+**Estado:** IMPLEMENTADO y ejecutado con Docker Compose. La correccion del
+healthcheck del frontend se reconstruyo y el ciclo funcional se verifico
+despues con `E-07`.
 
 ## Definicion de los servicios
 
@@ -171,13 +172,12 @@ El backend se conecta a la base de datos por la red privada:
 SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/enao?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
 ```
 
-## Pendiente de ejecucion en la maquina del equipo
+## Historial: bloqueo inicial de Docker resuelto
 
-El entorno de elaboracion de este informe no tenia acceso al socket del
-demonio de Docker (`permission denied while trying to connect to the
-docker API at npipe:////./pipe/dockerDesktopLinuxEngine`). Por eso las
-imagenes no se pudieron construir ni ejecutar alli. El procedimiento
-completo esta en `docs/evidencias/README.md` y comprises:
+El entorno de elaboracion inicial no tenia acceso al socket del demonio de
+Docker (`permission denied while trying to connect to the docker API at
+npipe:////./pipe/dockerDesktopLinuxEngine`). El equipo luego ejecuto el
+despliegue en la maquina con Docker disponible. El procedimiento base es
 
 ```bash
 docker compose -f docker/compose.yaml --env-file .env build
@@ -238,14 +238,16 @@ Correccion aplicada:
   `--spider`.
 - `docker/compose.yaml` (servicio `frontend`) queda con el mismo comando.
 
-Para que el cambio tome efecto hace falta reconstruir la imagen del
-frontend, porque la version en ejecucion todavia tiene el healthcheck
-anterior:
+Para aplicar la correccion fue necesario reconstruir la imagen del frontend,
+porque la imagen anterior seguia usando el healthcheck inicial:
 
 ```bash
 docker compose -f docker/compose.yaml --env-file .env build frontend
 docker compose -f docker/compose.yaml --env-file .env up -d
 ```
+
+Despues de la reconstruccion, `E-07` verifico el ciclo funcional de RF-03,
+RF-04 y RF-08 con el stack real en marcha.
 
 ## Verificacion end-to-end de los RF
 
@@ -265,7 +267,7 @@ obtenido frente al esperado.
 ## Bootstrap del administrador en el despliegue
 
 En el despliegue con contenedores el sembrado de datos va apagado
-(`ENAO_SEED_ENABLED=false`), de modo que sin un usuario de personal el panel
+(sembrado por tablas vacias), de modo que sin un usuario de personal el panel
 de administrcion y los reportes de RF-08 quedarian inaccesibles, y el login
 invalido seguiria devolviendo 400 sin forma de autenticar a un administrador.
 
@@ -277,7 +279,7 @@ por variable de entorno.
 |---|---|
 | `ADMIN_PASSWORD` | Contrasena del administrador (obligatoria para crearlo) |
 | `ADMIN_USERNAME` | Nombre de usuario, por defecto `admin` |
-| `ADMIN_BOOTSTRAP_ENABLED` | Permite apagarlo en un entorno que ya tiene usuarios |
+| ADMIN_PASSWORD | Permite apagarlo en un entorno que ya tiene usuarios |
 
 Si la contrasena no llega, el backend registra un aviso en el log al arrancar
 y el resto del despliegue queda igual; para usar la revision y los reportes
@@ -323,7 +325,7 @@ el backend con el mensaje del backend en lugar de un 500.
 
 ### 3) Sin usuario de personal, el panel administrativo no podia usarse
 
-Con el sembrado apagado (`ENAO_SEED_ENABLED=false`) no habia usuario `admin`,
+Con el sembrado apagado (sembrado por tablas vacias) no habia usuario `admin`,
 asi que la revision de documentos y los reportes de RF-08 quedaban sin token y
 el comprobante no se podia emitir (el estado de la inscripcion seguia en
 `PENDING`). `AdminBootstrap` crea al administrador en el primer arranque si

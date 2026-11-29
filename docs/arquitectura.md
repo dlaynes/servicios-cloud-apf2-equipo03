@@ -1,4 +1,4 @@
-# Arquitectura de la solucion - APF2
+# Arquitectura de la solucion - Proyecto Final
 
 ## 1. Objetivo arquitectonico
 
@@ -6,21 +6,23 @@ La plataforma de ASPEFO integra dos productos digitales que hoy se
 gestionan por separado: el **Portal Institucional** (informacion de la
 organizacion, noticias, normas, convocatorias) y el **modulo ENAO**
 (inscripcion de postulantes, validacion, publicacion de resultados).
-El APF2 construye la base tecnica que sostiene ambos: una red
-segmentada, tres componentes contenerizados y una base de datos
-persistente.
+La version final integra la base tecnica del APF2 con el cierre funcional:
+documentos adjuntos, comprobante PDF, reportes agregados y la base de la
+mesa de ayuda, sobre una red segmentada y una base de datos persistente.
 
 ## 2. Vista de componentes
 
 | ID | Componente | Tecnologia | Responsabilidad | Estado |
 |---|---|---|---|---|
-| C-01 | `frontend` | React 19 + Vite 6 + Nginx 1.27 | Sirve la SPA, aplica el proxy inverso `/api` y es la unica entrada publica | IMPLEMENTADO |
+| C-01 | `frontend` | React 19 + Vite 6 + Nginx 1.27 | Sirve la SPA y aplica el proxy inverso `/api` del portal; FreeScout queda como borde dedicado en el puerto 8081 | IMPLEMENTADO |
 | C-02 | `backend` | Spring Boot 3.3.0 + Java 21 | API REST del modulo ENAO: autenticacion JWT, postulacion, validacion, resultados | IMPLEMENTADO |
 | C-03 | `db` | MySQL 8.0 | Persistencia de postulantes, resultados y usuarios administrativos | IMPLEMENTADO |
 | C-04 | `apf2_public` | Red bridge 172.28.10.0/24 | Frontera de la solucion | IMPLEMENTADO |
 | C-05 | `apf2_private` | Red bridge internal 172.28.20.0/24 | Capa de aplicacion y datos, sin salida a Internet | IMPLEMENTADO |
 | C-06 | Volumen `apf2_db_data` | Volumen Docker | Persistencia de los datos de MySQL entre reinicios | IMPLEMENTADO |
 | C-07 | VPC de AWS | Terraform (`infra/cloud/`) | Destino de despliegue en nube | SIMULADO |
+| C-08 | Volumen `apf2_backend_data` | Volumen Docker | Persistencia de documentos y comprobantes en `/app/data` | IMPLEMENTADO |
+| C-09 | Mesa de ayuda | FreeScout + MySQL en `compose-helpdesk.yaml` | Tickets de soporte con base y volumen dedicadas en `http://localhost:8081/login` | IMPLEMENTADO LOCALMENTE |
 
 ## 3. Flujo de una peticion
 
@@ -29,7 +31,7 @@ persistente.
    de React. Si la ruta no corresponde a un archivo estatico, aplica el
    fallback de SPA (`try_files ... /index.html`), de modo que las rutas
    del cliente React funcionan con recarga directa.
-3. El frontend llama a `GET /api/applicants/me` o a otra ruta de la API.
+3. El frontend llama a `GET /api/applicants/me`, `GET /api/me/documents`, `GET /api/me/comprobante.pdf`, `GET /api/admin/reports/...` u otra ruta de la API.
    La URL base es relativa (`VITE_API_URL=/api`), por lo que el navegador
    resuelve la peticion contra **el mismo origen** y no hay CORS.
 4. Nginx aplica la regla `location /api/` y reenvia la peticion a
@@ -42,7 +44,8 @@ persistente.
    - `/api/admin/**`: requiere rol `ADMIN` o `MAINTAINER`.
    - `/api/**`: requiere autenticacion.
 6. Spring Boot accede a MySQL por la red privada (`db:3306`) mediante
-   un pool HikariCP. Los datos se escriben en el volumen `apf2_db_data`.
+   un pool HikariCP. Los datos transaccionales se escriben en el volumen
+   `apf2_db_data`; los documentos y comprobantes en `apf2_backend_data`.
 7. La respuesta viaja de vuelta por el proxy inverso hasta el navegador.
 
 ## 4. Decisiones tecnicas y su justificacion
@@ -112,8 +115,7 @@ El perfil `prod` tambien desactiva la consola H2.
 
 **Decision:** las contrasenas de MySQL y el secreto JWT llegan por
 variables de entorno desde un archivo `.env` que no se versiona. El
-sembrado de datos de ejemplo esta desactivado por defecto
-(`enao.seed.enabled=false`) y sus contrasenas tambien son variables.
+sembrado de datos de ejemplo solo ocurre si la tabla correspondiente esta vacia y sus contrasenas tambien son variables.
 
 **Justificacion:** el repositorio no debe contener credenciales. El
 mismo artefacto sirve para desarrollo y para despliegue.
@@ -167,14 +169,14 @@ exam_results     (id, applicant_id, score, maximum_score, status,
   `enao.cors.allowed-origins` (variable `ENAO_CORS_ALLOWED_ORIGINS`). Si
   no se define ninguno, no se registra ninguna regla CORS.
 
-## 7. Estado de los componentes frente al APF2
+## 7. Estado de los componentes frente al Proyecto Final
 
 | Ambito | Estado | Justificacion |
 |---|---|---|
 | Red virtual y segmentacion | IMPLEMENTADO | Dos redes con CIDR fijo, red privada `internal`, unico puerto publicado. |
 | Contenedores y comunicacion | IMPLEMENTADO | `compose.yaml` con 3 servicios, healthchecks y dependencias condicionales. |
 | Empaquetado y optimizacion | IMPLEMENTADO | Multi-stage, usuario no-root, imagenes sin toolchain de compilacion. |
-| Almacenamiento persistente | IMPLEMENTADO | Volumen `apf2_db_data` + `restart: unless-stopped`. |
+| Almacenamiento persistente | IMPLEMENTADO | Volumen `apf2_db_data`, volumen `apf2_backend_data` y `restart: unless-stopped`. |
 | Red en AWS (VPC, ALB, NAT, RDS) | SIMULADO | Manifiestos Terraform en `infra/cloud/`, sin despliegue ejecutado. |
-| Monitoreo y alarmas | PARCIALMENTE IMPLEMENTADO | Logs con rotacion y healthchecks; sin metricas ni alertas centralizadas. |
-| Orquestacion avanzada | PENDIENTE | Reservado para APF3. |
+| Monitoreo y alarmas | PARCIALMENTE IMPLEMENTADO | Logs con rotacion y healthchecks; faltan metricas, panel y alerta centralizada. |
+| Orquestacion avanzada | PENDIENTE | Requiere orquestador/autoescalado o prueba equivalente en el Proyecto Final. |

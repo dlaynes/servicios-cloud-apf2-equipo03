@@ -13,7 +13,7 @@ set -uo pipefail
 BASE="${1:-http://localhost:8080}"
 FALLOS=0
 
-echo "== APF2 - verificacion de salud =="
+echo "== PF - verificacion de salud =="
 echo "Base: $BASE"
 echo
 

@@ -1,7 +1,7 @@
-# Guia general de verificacion de evidencias - APF2 Servicios Cloud
+# Guia general de verificacion de evidencias - Proyecto Final Servicios Cloud
 
 Este documento ordena, paso a paso, las labores necesarias para
-comprobar cada evidencia del Avance Final 2 (E-01 a E-06) y dejar un
+comprobar cada evidencia del avance y cierre funcional (E-01 a E-07) y dejar un
 registro reproducible. Las evidencias detalladas viven en
 `docs/evidencias/`; esta guia indica el orden, los comandos, los
 resultados esperados y como registrar cada resultado.
@@ -29,6 +29,11 @@ real).
 | E-04 Contenedores | `docker compose config`, `build`, `up`, `ps` |
 | E-05 Repositorio | Historial Git, `.gitignore`, `verificar-codificacion.py` |
 | E-06 Observabilidad | Logs, healthchecks, `docker stats` |
+| E-07 Ciclo funcional | `scripts/verificar-rf.sh` contra el stack con contenedores |
+| E-08 Mesa de ayuda | `scripts/verificar-rf09.sh` y caso manual end-to-end |
+| E-09 Observabilidad | `scripts/verificar-monitoring.sh`, Prometheus y Grafana |
+| E-10 Escalabilidad | `scripts/prueba-carga.sh`, corridas base y escalada |
+| E-11 Resiliencia | `scripts/prueba-resiliencia.ps1` (PowerShell), backup/restore y conteos |
 
 ### 2.2 Que no se verifica en local
 
@@ -91,14 +96,14 @@ Editar `.env` y colocar valores aleatorios en:
 
 ### 4.3 Usuario del personal (para los pasos 10 y siguientes del RF)
 
-En el despliegue el sembrado va apagado (`ENAO_SEED_ENABLED=false`), de modo que
+En el despliegue el sembrado va apagado (control por tablas vacias), de modo que
 los pasos 10 y siguientes (`verificar-rf.sh`: revision de documentos, comprobante
 y reportes) necesitan un usuario de personal. Son dos formas validas:
 
 | Forma | Variables | Cuándo aplicar |
 |---|---|---|
 | Bootstrap del administrador (lo habitual) | `ADMIN_PASSWORD`, `ADMIN_USERNAME` | Si no hay usuarios y se necesita uno sin datos de ejemplo |
-| Sembrado con usuarios y postulante de ejemplo | `ENAO_SEED_ENABLED=true` y las tres contrasenas `ENAO_SEED_*` | Solo en un entorno de desarrollo o de laboratorio, porque crea usuarios con contrasenas de prueba |
+| Sembrado con usuarios y postulante de ejemplo | contrasenas configuradas y las tres contrasenas `ENAO_SEED_*` | Solo en un entorno de desarrollo o de laboratorio, porque crea usuarios con contrasenas de prueba |
 
 Verificalo con `/api/health`: **el campo `adminAccount` debe ser `CONFIGURED`**
 antes de correr los pasos del RF que dependen del administrador (y `MISSING`
@@ -452,7 +457,7 @@ Si una comprobacion falla:
 - Se clasifica si fue un **bloqueo del entorno** (por ejemplo, sin
   demonio de Docker, sin conectividad a github.com) o un **defecto del
   proyecto**, y se indica la causa.
-- Se deja la accion pendiente en el plan de continuidad hacia APF3.
+- Se deja la accion pendiente en `docs/pendientes-proyecto-final.md`.
 
 ## 9. Checklist final
 
@@ -461,14 +466,16 @@ Si una comprobacion falla:
 - [ ] E-03 Persistencia ante reinicio verificada.
 - [ ] E-04 Construccion y ejecucion de contenedores verificadas.
 - [ ] E-05 Repositorio, codificacion y secretos verificados.
-- [ ] E-06 Observabilidad verificada.
+- [ ] E-06 Observabilidad base verificada.
+- [ ] E-07 ciclo end-to-end RF-03/RF-04/RF-08 verificado (28/28).
 - [ ] Cada salida cruda guardada con su fecha y responsable.
-- [ ] Bloqueos de entorno clasificados y pendientes trasladados al plan.
+- [ ] Bloqueos de entorno clasificados y pendientes trasladados a `docs/pendientes-proyecto-final.md`.
 
 ## 10. Referencias
 
 - `docs/evidencias/README.md` - indice de las evidencias.
-- `docs/evidencias/E-01-*.md` a `E-06-\*.md` - detalle de cada evidencia.
+- `docs/evidencias/E-01-*.md` a `E-07-*.md` - detalle de cada evidencia.
+- `scripts/verificar-rf.sh` - verificacion end-to-end del cierre funcional.
 - `docs/floci-cli.md` - guia opcional del emulador AWS (Floci).
 - `infra/network/README.md` - equivalencia entre Docker y la VPC de AWS.
 - `infra/cloud/vpc.tf`, `infra/cloud/security-groups.tf` - diseno simulado.

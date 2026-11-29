@@ -99,7 +99,6 @@ services:
       context: ..
       dockerfile: docker/Dockerfile.backend
     image: apf2/backend-enao:2.0-apf2
-    container_name: apf2-backend
     restart: unless-stopped
     logging: *default-logging
     depends_on:
@@ -124,10 +123,15 @@ services:
       # Sin datos de ejemplo en el despliegue.
       
       
-      ENAO_SEED_ENABLED: "false"
       ENAO_SEED_ADMIN_PASSWORD: ${ENAO_SEED_ADMIN_PASSWORD}
       ENAO_SEED_MAINTAINER_PASSWORD: ${ENAO_SEED_MAINTAINER_PASSWORD}
-      ENAO_SEED_DEMO_PASSWORD: ${ENAO_SEED_DEMO_PASSWORD}      
+      ENAO_SEED_DEMO_PASSWORD: ${ENAO_SEED_DEMO_PASSWORD}
+      # Monitoreo: expone /actuator/health y /actuator/prometheus al stack local.
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,prometheus
+      MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS: always
+      MANAGEMENT_METRICS_TAGS_APPLICATION: backend-enao
+      MANAGEMENT_METRICS_TAGS_ORGANIZATION: aspefo
+      MANAGEMENT_PROMETHEUS_METRICS_EXPORT_ENABLED: "true"
       
     volumes:
       - backend_data:/app/data
@@ -152,6 +156,7 @@ services:
       dockerfile: docker/Dockerfile.frontend
       args:
         VITE_API_URL: /api
+        VITE_HELPDESK_URL: ${VITE_HELPDESK_URL:-http://localhost:8081/login}
     image: apf2/aspefo-demo:2.0-apf2
     container_name: apf2-frontend
     restart: unless-stopped
@@ -165,8 +170,8 @@ services:
       - apf2_public
       - apf2_private
     healthcheck:
-      test: ["CMD-SHELL", "wget -q --spider http://localhost/ || exit 1"]
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/health.txt || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 3
-      start_period: 10s
+      start_period: 20s

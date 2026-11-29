@@ -4,6 +4,7 @@ target/
 dist/
 build/
 .m2/
+m2-local/
 *.log
 app.pid
 

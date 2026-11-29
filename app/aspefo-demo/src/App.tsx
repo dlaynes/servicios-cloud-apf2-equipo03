@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { useEffect } from 'react';
 import Layout from './components/Layout';
 import Home from './pages/Home';
 import News from './pages/News';
@@ -18,6 +19,16 @@ import DocumentReviewPanel from './pages/enao/DocumentReviewPanel';
 import ReportsPanel from './pages/enao/ReportsPanel';
 import { useAuth } from './contexts/AuthContext';
 
+const HELPDESK_URL = import.meta.env.VITE_HELPDESK_URL || 'http://localhost:8081/login';
+
+/** Redireccion de compatibilidad hacia la mesa de ayuda en su borde propio. */
+function ExternalRedirect({ to }: { to: string }) {
+  useEffect(() => {
+    window.location.replace(to);
+  }, [to]);
+  return null;
+}
+
 function AdminGuard({ children }: { children: React.ReactNode }) {
   const { isStaff } = useAuth();
   return isStaff ? <>{children}</> : <Navigate to="/enao/login" replace />;
@@ -33,6 +44,8 @@ export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Compatibilidad con la ruta antigua del proyecto. */}
+        <Route path="/soporte" element={<ExternalRedirect to={HELPDESK_URL} />} />
         <Route path="/" element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="noticias" element={<News />} />

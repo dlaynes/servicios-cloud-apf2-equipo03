@@ -1,6 +1,8 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { Menu, X, Landmark } from 'lucide-react';
+
+const HELPDESK_URL = import.meta.env.VITE_HELPDESK_URL || 'http://localhost:8081/login';
 import { motion, AnimatePresence } from 'motion/react';
 
 export default function Header() {
@@ -12,6 +14,7 @@ export default function Header() {
     { name: 'La Institución', path: '/institucion' },
     { name: 'ENAO', path: '/enao' },
     { name: 'Contacto', path: '/contacto' },
+    { name: 'Soporte', href: HELPDESK_URL },
   ];
 
   return (
@@ -32,19 +35,29 @@ export default function Header() {
 
           {/* Desktop Nav */}
           <nav className="hidden md:flex space-x-10 text-sm font-bold uppercase tracking-widest">
-            {navItems.map((item) => (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                className={({ isActive }) =>
-                  `transition-all hover:text-aspefo-accent pb-1 ${
-                    isActive ? 'text-aspefo-blue border-b-2 border-aspefo-blue' : 'text-slate-500'
-                  }`
-                }
-              >
-                {item.name}
-              </NavLink>
-            ))}
+            {navItems.map((item) =>
+              item['href'] ? (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className="transition-all hover:text-aspefo-accent pb-1 text-slate-500"
+                >
+                  {item.name}
+                </a>
+              ) : (
+                <NavLink
+                  key={item.path}
+                  to={item.path}
+                  className={({ isActive }) =>
+                    `transition-all hover:text-aspefo-accent pb-1 ${
+                      isActive ? 'text-aspefo-blue border-b-2 border-aspefo-blue' : 'text-slate-500'
+                    }`
+                  }
+                >
+                  {item.name}
+                </NavLink>
+              )
+            )}
           </nav>
 
           {/* Mobile Menu Button */}
@@ -69,22 +82,33 @@ export default function Header() {
             className="md:hidden bg-white border-t border-gray-100 overflow-hidden"
           >
             <div className="px-4 pt-2 pb-6 space-y-1">
-              {navItems.map((item) => (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  onClick={() => setIsOpen(false)}
-                  className={({ isActive }) =>
-                    `block px-3 py-4 text-base font-medium rounded-md ${
-                      isActive
-                        ? 'bg-aspefo-blue/5 text-aspefo-blue'
-                        : 'text-gray-600 hover:bg-gray-50 hover:text-aspefo-blue'
-                    }`
-                  }
-                >
-                  {item.name}
-                </NavLink>
-              ))}
+              {navItems.map((item) =>
+                item['href'] ? (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setIsOpen(false)}
+                    className="block px-3 py-4 text-base font-medium rounded-md text-gray-600 hover:bg-gray-50 hover:text-aspefo-blue"
+                  >
+                    {item.name}
+                  </a>
+                ) : (
+                  <NavLink
+                    key={item.path}
+                    to={item.path}
+                    onClick={() => setIsOpen(false)}
+                    className={({ isActive }) =>
+                      `block px-3 py-4 text-base font-medium rounded-md ${
+                        isActive
+                          ? 'bg-aspefo-blue/5 text-aspefo-blue'
+                          : 'text-gray-600 hover:bg-gray-50 hover:text-aspefo-blue'
+                      }`
+                    }
+                  >
+                    {item.name}
+                  </NavLink>
+                )
+              )}
             </div>
           </motion.div>
         )}

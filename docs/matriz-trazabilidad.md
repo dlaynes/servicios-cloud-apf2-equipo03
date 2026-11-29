@@ -1,15 +1,15 @@
-# Matriz de trazabilidad de requisitos y evidencias - APF2
+# Matriz de trazabilidad de requisitos y evidencias - Proyecto Final
 
-Relaciona cada requisito del APF2 con el componente que lo implementa, el
-archivo o configuracion donde puede verificarse y la evidencia que lo
-demuestra.
+Relaciona cada requisito del Proyecto Final con el componente que lo implementa,
+el archivo o configuracion donde puede verificarse y la evidencia que lo demuestra.
+Los estados fueron reconciliados con E-07, el cierre funcional de RF-03, RF-04 y RF-08.
 
 ## 1. Requisitos de la evaluacion
 
 | Requisito | Componente | Archivo / configuracion | Evidencia | Resultado |
 |---|---|---|---|---|
 | **A. Arquitectura y red virtual** | | | | |
-| Diagrama con usuarios, entrada, red, subredes, computo, almacenamiento y flujos | C-01..C-05 | `docs/arquitectura.md`, `docs/topologia-red.md`, `docs/arquitectura.png` | E-01 | Implementado |
+| Diagrama con usuarios, entrada, red, subredes, computo, almacenamiento y flujos | C-01..C-05 | `docs/arquitectura.md`, `docs/topologia-red.md`, `docs/arquitectura.svg` | E-01 | Implementado |
 | Subredes publicas y privadas con direccionamiento explicito | C-04, C-05 | `docker/compose.yaml` (redes), `infra/cloud/vpc.tf` | E-01 | Implementado (Docker) / Simulado (AWS) |
 | Tablas de ruteo, gateway de Internet y NAT | - | `infra/cloud/vpc.tf` (IGW, NAT Gateway, route tables) | E-01 | Simulado |
 | Reglas de seguridad de minimo privilegio | C-01..C-03 | `infra/cloud/security-groups.tf`, `docker/compose.yaml` (sin `ports:` en backend y db) | E-01 | Implementado |
@@ -32,35 +32,37 @@ demuestra.
 | **E. Evidencias de gestion de servicios (complementario)** | | | | |
 | Como se observara el estado de los servicios | C-01..C-03 | healthchecks en `compose.yaml`, `docker compose logs` | E-06 | Parcialmente implementado |
 | Indicador de rendimiento a vigilar | C-02 | `docs/inventario-computo-almacenamiento.md`, seccion de validacion | E-06 | Parcialmente implementado |
-| Criterio inicial para escalar o ajustar recursos | C-01..C-03 | `docs/plan-apf3.md` | E-06 | Parcialmente implementado |
+| Criterio inicial para escalar o ajustar recursos | C-01..C-03 | `docs/pendientes-proyecto-final.md` y `docs/evidencias/E-06-observabilidad.md` | E-06 | Parcial: criterio definido; falta prueba de carga/escala |
 
-## 2. Requisitos funcionales del APF1 covered en este hito
+## 2. Requisitos funcionales
 
-| Requerimiento (APF1) | Estado en APF2 | Componente | Evidencia |
+| Requerimiento | Estado actual | Componente / ruta de verificacion | Evidencia |
 |---|---|---|---|
-| RF-01 El postulante crea cuenta e inicia sesion | Implementado | C-02 (`POST /api/auth/login`, `POST /api/applicants`) | E-04 |
-| RF-02 Registrar y actualizar datos personales, academicos y de postulacion | Implementado | C-02 (`PUT /api/applicants/me`) | E-04 |
-| RF-05 Consultar estado de inscripcion y resultados | Implementado | C-02 (`GET /api/applicants/me`, `GET /api/results/me`) | E-04 |
-| RF-06 El administrador consulta, valida y actualiza inscripciones | Implementado | C-02 (`/api/admin/**`) | E-04 |
-| RF-07 El portal publica noticias, eventos y normas | Implementado | C-01 (paginas del portal) | E-04 |
-| RF-03 Adjuntar documentos y validar tamano | **No implementado** | Requiere almacenamiento de objetos (S-02) | Pendiente APF3 |
-| RF-04 Generar comprobante de inscripcion descargable | **No implementado** | Requiere generacion de PDF | Pendiente APF3 |
-| RF-08 Reportes de inscritos por periodo, sede, institucion y estado | **No implementado** | - | Pendiente APF3 |
-| RF-09 Mesa de ayuda con tickets (Freshdesk) | **No implementado** | Servicio SaaS externo | Pendiente APF3 |
+| RF-01 El postulante crea cuenta e inicia sesion | Implementado | `POST /api/auth/login` y `POST /api/applicants` | E-04 |
+| RF-02 Registrar y actualizar datos personales, academicos y de postulacion | Implementado | `PUT /api/applicants/me` | E-04 |
+| RF-03 Adjuntar documentos y validar tamano | Implementado y verificado | `DocumentService`, `DocumentController`, `ApplicantDocument`, volumen `backend_data` | E-07 |
+| RF-04 Generar comprobante de inscripcion descargable | Implementado y verificado | `ComprobanteService`, `MinimalPdfWriter`, `ComprobanteController` | E-07 |
+| RF-05 Consultar estado de inscripcion y resultados | Implementado | `GET /api/applicants/me`, `GET /api/results/me` | E-04 |
+| RF-06 El administrador consulta, valida y actualiza inscripciones | Implementado | `/api/admin/**` y paneles administrativos | E-04 |
+| RF-07 El portal publica noticias, eventos y normas | Implementado | Paginas de React y Nginx | E-04 |
+| RF-08 Reportes por periodo, sede, institucion y estado | Implementado y verificado | `ReportRepository`, `ReportService`, `ReportController`, `ReportsPanel` | E-07 |
+| RF-09 Mesa de ayuda con tickets | Implementado localmente | Ruta directa `http://localhost:8081/login`, FreeScout con base y volumen propias, script `verificar-rf09.sh` | E-08 |
 
-## 3. Requerimientos no funcionales del APF1
+> RF-03, RF-04 y RF-08 pasaron 28 de 28 comprobaciones en `E-07`. Para RF-09 la infraestructura local esta definida, pero aun no se ha ejecutado el caso de negocio completo desde el portal.
 
-| Requerimiento | Estado en APF2 | Observacion |
+## 3. Requerimientos no funcionales
+
+| Requerimiento | Estado actual | Observacion |
 |---|---|---|
-| RNF-01 Disponibilidad 99,9 % | Parcialmente implementado | El healthcheck y `restart: unless-stopped` cubren fallos del contenedor. La disponibilidad medida en el tiempo requiere el balanceador y varias zonas (APF3). |
-| RNF-02 Escalabilidad automatica | No implementado | Requiere orquestador y autoescalado (APF3). |
-| RNF-03 Rendimiento: 95 % de solicitudes en 3 s | Parcialmente implementado | El proxy inverso y la conexion persistente a BD favorecen la latencia. Falta una prueba de carga (APF3). |
-| RNF-04 Seguridad: HTTPS, minimo privilegio, registro de eventos | Parcialmente implementado | Minimo privilegio y registro de eventos implementados. HTTPS lo aporta el ALB o un proxy TLS en el borde (APF3). |
-| RNF-05 Proteccion de datos: cifrado en transito y en reposo, acceso por roles | Parcialmente implementado | Control de acceso por roles y separacion de red implementados. Cifrado en transito (TLS) y en reposo (RDS/S3) corresponde al despliegue en AWS (APF3). |
-| RNF-06 Continuidad: respaldos, RPO 1 h, RTO 4 h | Parcialmente implementado | El volumen conserva los datos entre reinicios. Las copias automaticas y la prueba de restauracion quedan para RDS/S3 (APF3). |
-| RNF-07 Monitoreo: metricas, logs y alarmas | Parcialmente implementado | Logs con rotacion y healthchecks. Faltan metricas, paneles y alarmas centralizadas (APF3). |
+| RNF-01 Disponibilidad 99,9 % | Parcialmente implementado | El healthcheck y `restart: unless-stopped` cubren fallos del contenedor. La disponibilidad medida en el tiempo requiere balanceador y varias zonas; esta pendiente para la fase de despliegue real. |
+| RNF-02 Escalabilidad automatica | No implementado | Requiere orquestador/autoescalado; hay criterio inicial en E-06. |
+| RNF-03 Rendimiento: 95 % de solicitudes en 3 s | Parcialmente implementado | El proxy inverso y la conexion persistente a BD favorecen la latencia. Falta la prueba de carga del Proyecto Final. |
+| RNF-04 Seguridad: HTTPS, minimo privilegio, registro de eventos | Parcialmente implementado | Minimo privilegio y registro de eventos implementados. HTTPS quedara en el borde del despliegue real; el laboratorio actual mantiene HTTP local. |
+| RNF-05 Proteccion de datos: cifrado en transito y en reposo, acceso por roles | Parcialmente implementado | Control de acceso por roles y separacion de red implementados. El cifrado en transito y en reposo corresponde al despliegue real; el laboratorio declara esta limitacion. |
+| RNF-06 Continuidad: respaldos, RPO 1 h, RTO 4 h | Parcialmente implementado | El volumen conserva los datos entre reinicios. Falta el backup/restore y el valor de RPO del Proyecto Final. |
+| RNF-07 Monitoreo: metricas, logs y alarmas | Implementado localmente | Actuator/Prometheus/Grafana con reglas de alerta; falta corrida final de evidencia. |
 | RNF-08 Usabilidad adaptable | Implementado | Layout responsivo del portal y formularios con validacion. |
-| RNF-09 Atencion y trazabilidad de tickets | No implementado | Depende de Freshdesk (APF3). |
+| RNF-09 Atencion y trazabilidad de tickets | Implementado localmente | FreeScout con base/volumen propio y ruta `http://localhost:8081/login`; falta corrida end-to-end. |
 
 ## 4. Trazabilidad de las correcciones tecnicas del hito
 
@@ -69,6 +71,6 @@ demuestra.
 | El backend no arrancaba contra MySQL | `spring.datasource.driver-class-name=org.h2.Driver` fijo en `application.properties` | Perfiles `dev` (H2) y `prod` (MySQL) en `application-dev.properties` y `application-prod.properties` | `SPRING_PROFILES_ACTIVE=prod` en `compose.yaml`; reproduccion del error y de la correccion documentadas |
 | El healthcheck del backend fallaria | `wget --spider` contra `/api/auth/login`, que responde 500 en GET | Endpoint publico `GET /api/health` que verifica ademas la base de datos | `GET /api/health` devuelve `{"status":"UP","database":"UP"}` |
 | El navegador tendria que resolver CORS | Orígenes hardcodeados en `WebConfig.java`, la variable del Compose no se usaba | `enao.cors.allowed-origins` leido de la variable `ENAO_CORS_ALLOWED_ORIGINS` | Sin origenes, no se registra ninguna regla CORS |
-| Contrasenas en el codigo | `DataSeeder` con contrasenas fijas | Sembrado desactivado por defecto y contrasenas por variable de entorno | `enao.seed.enabled=false` en el despliegue |
+| Contrasenas en el codigo | `DataSeeder` con contrasenas fijas | Sembrado desactivado por defecto y contrasenas por variable de entorno | sembrado por tablas vacias en el despliegue |
 | Doble codificacion en un archivo | `vite.config.ts` linea 20 con `E2 80 94` codificado dos veces | Byte corregido a `E2 80 94` | `scripts/verificar-codificacion.py` sin hallazgos |
 | Contrasena de MySQL en la configuracion resuelta | Interpolacion en el healthcheck | `CMD-SHELL` con `$$MYSQL_ROOT_PASSWORD` | `docker compose config` no expone la clave |

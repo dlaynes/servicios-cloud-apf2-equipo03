@@ -75,7 +75,7 @@ CREATE INDEX ix_comprobantes_state
 --
 -- Justificacion: los reportes agrupan por periodo, sede, institucion y
 -- estado. Estos indices compuestos reducen el escaneo; verifique el
--- efecto con EXPLAIN y registrelo en la evidencia del APF3.
+-- efecto con EXPLAIN y registrelo en la evidencia del Proyecto Final.
 -- ---------------------------------------------------------------------
 CREATE INDEX idx_applicants_period_status
   ON applicants (period, status);
