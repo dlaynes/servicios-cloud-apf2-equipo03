@@ -1,0 +1,13 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+  external_labels:
+    environment: local
+    project: aspefo
+rule_files:
+  - /etc/prometheus/rules/aspefo_rules.yml
+scrape_configs:
+  - job_name: backend-enao
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["backend:8080"]

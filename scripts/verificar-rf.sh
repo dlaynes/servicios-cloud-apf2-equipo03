@@ -41,7 +41,7 @@ SALTADOS=0
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-echo "== APF2 - verificacion de RF-03, RF-04 y RF-08 =="
+echo "== PF - verificacion de RF-03, RF-04 y RF-08 =="
 echo "Base: $BASE"
 echo
 

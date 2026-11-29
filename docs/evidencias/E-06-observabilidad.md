@@ -4,9 +4,7 @@
 indicadores de rendimiento conviene vigilar y que criterio inicial
 justificaria escalar o ajustar recursos.
 
-**Estado:** PARCIALMENTE IMPLEMENTADO. Los logs, las comprobaciones de
-salud y la rotacion de logs estan implementados. No hay metricas
-centralizadas ni alarmas, que corresponden al APF3.
+**Estado:** PARCIALMENTE IMPLEMENTADO. Las metricas, el panel centralizado y las reglas de alerta estan implementados localmente en E-09. Falta la corrida final y la captura de evidencia.
 
 ## 1. Mecanismos de observacion implementados
 
@@ -89,18 +87,18 @@ publicacion de resultados.
 - **Revision de la base de datos** antes que de la aplicacion cuando el
   cuello de botella es el pool de conexiones o el tiempo de consulta.
 
-## 6. Lo que falta (APF3)
+## 6. Lo que falta para el Proyecto Final
 
 | Falta | Descripcion | Donde se implementara |
 |---|---|---|
-| Metricas de aplicacion | Exponer `/actuator/prometheus` con Micrometer | APF3, junto con Prometheus y Grafana |
-| Paneles | Graficos de latencia, tasa de error, CPU y memoria | APF3, Grafana |
-| Alarma | Notificacion al superar un umbral | APF3, sobre las metricas centralizadas |
-| Traza distribuida | Correlacionar la peticion entre Nginx, backend y base de datos | APF3, OpenTelemetry |
-| Logs centralizados | Envio de logs a un servicio de agregacion con retencion | APF3, equivalente a CloudWatch Logs |
-| Prueba de carga | Medir el p95 real con carga representativa | APF3 |
+| Metricas de aplicacion | Exponer `/actuator/prometheus` con Micrometer o recolectar metricas Docker | Pendiente P-03 del Proyecto Final |
+| Paneles | Graficos de latencia, tasa de error, CPU y memoria | Pendiente P-03 del Proyecto Final |
+| Alarma | Alerta o regla al superar un umbral | Pendiente P-03 del Proyecto Final |
+| Traza distribuida | Correlacionar la peticion entre Nginx, backend y base de datos | Opcional para el Proyecto Final |
+| Logs centralizados | Envio de logs a un servicio de agregacion con retencion | Pendiente u opcional en el alcance local |
+| Prueba de carga | Medir el p95 real con carga representativa | Pendiente P-04 del Proyecto Final |
 
-La seccion 11 de la plantilla del informe califica esta parte como
+La seccion 6.11 de la plantilla del informe califica esta parte como
 **evidencia complementaria** y no como un quinto criterio de
 calificacion, de modo que su estado parcial no penaliza los cuatro
 criterios principales de la rubrica.
@@ -110,4 +108,4 @@ criterios principales de la rubrica.
 - `docker/compose.yaml` (healthchecks y `x-logging`)
 - `app/backend-enao-ti/src/main/java/com/grupo4/enao/controller/HealthController.java`
 - `scripts/verificar-salud.sh`
-- `docs/plan-apf3.md`
+- `docs/pendientes-proyecto-final.md`

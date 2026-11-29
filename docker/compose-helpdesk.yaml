@@ -1,24 +1,3 @@
-# =====================================================================
-# APF2 - Mesa de ayuda con tickets (RF-09) usando FreeScout
-#
-# Esta es una instancia autoalojada open source (FreeScout, licencia
-# AGPL-3.0) configurable por variables de entorno. Reemplaza el SaaS
-# externo previsto en el APF1 y se integra a la misma arquitectura:
-#
-#   - helpdesk-db: base de datos propia de FreeScout (MySQL 8).
-#   - helpdesk:    aplicacion FreeScout, accesible solo por la red privada.
-#
-# Ninguno de los dos servicios publica un puerto en el host. El acceso
-# se hace a traves del proxy del portal (/soporte), igual que el backend,
-# para mantener un unico borde de entrada.
-#
-# Uso:
-#   1. Copie config/ejemplos.env -> .env y complete los valores.
-#   2. Suba primero el stack principal: docker compose -f docker/compose.yaml up -d
-#   3. Suba esta mesa de ayuda:
-#      docker compose -f docker/compose-helpdesk.yaml --env-file .env up -d
-# =====================================================================
-
 name: apf2-aspefo-helpdesk
 
 x-logging: &default-logging
@@ -27,8 +6,10 @@ x-logging: &default-logging
     max-size: "10m"
     max-file: "3"
 
-# La red privada ya existe; se reutiliza la del stack principal.
 networks:
+  apf2_public:
+    name: apf2_public
+    external: true
   apf2_private:
     name: apf2_private
     external: true
@@ -51,7 +32,6 @@ services:
     environment:
       MYSQL_DATABASE: freescout
       MYSQL_USER: freescout
-      # Las credenciales llegan por variable de entorno desde el .env
       MYSQL_PASSWORD: ${FREESCOUT_DB_PASSWORD:?FREESCOUT_DB_PASSWORD es obligatorio}
       MYSQL_ROOT_PASSWORD: ${FREESCOUT_DB_ROOT_PASSWORD:?FREESCOUT_DB_ROOT_PASSWORD es obligatorio}
     volumes:
@@ -76,22 +56,30 @@ services:
       helpdesk-db:
         condition: service_healthy
     environment:
+      # --- Configuracion de la imagen FreeScout ---
+      # La imagen exige APP_URL. Se configura tambien el proxy para que
+      # deteccion de cliente y HTTPS detras de Nginx funcione bien.
+      SETUP_TYPE: AUTO
+      APP_TRUSTED_PROXIES: "**"
+      APP_URL: ${FREESCOUT_APP_URL:-http://localhost:8081}
+      DB_TYPE: mysql
       # --- Base de datos propia de la mesa de ayuda ---
-      FREESCOUT_DB_HOST: helpdesk-db
-      FREESCOUT_DB_PORT: "3306"
-      FREESCOUT_DB_NAME: freescout
-      FREESCOUT_DB_USER: freescout
-      FREESCOUT_DB_PASSWORD: ${FREESCOUT_DB_PASSWORD:?FREESCOUT_DB_PASSWORD es obligatorio}
-      FREESCOUT_DB_PREFIX: ""
-      # --- Identidad publica y localizacion ---
-      FREESCOUT_APP_URL: ${FREESCOUT_APP_URL:-http://localhost:8080/soporte}
-      FREESCOUT_TIMEZONE: ${FREESCOUT_TIMEZONE:-America/Lima}
-      FREESCOUT_LOCALE: ${FREESCOUT_LOCALE:-es}
-      FREESCOUT_ADMIN_EMAIL: ${FREESCOUT_ADMIN_EMAIL:?FREESCOUT_ADMIN_EMAIL es obligatorio}
-      FREESCOUT_ADMIN_NAME: ${FREESCOUT_ADMIN_NAME:-Administrador ASPEFO}
-      FREESCOUT_ADMIN_PASSWORD: ${FREESCOUT_ADMIN_PASSWORD:?FREESCOUT_ADMIN_PASSWORD es obligatorio}
+      DB_HOST: helpdesk-db
+      DB_PORT: "3306"
+      DB_NAME: freescout
+      DB_USER: freescout
+      DB_PASS: ${FREESCOUT_DB_PASSWORD:?FREESCOUT_DB_PASSWORD es obligatorio}
+      # --- Administrador inicial (se crea solo en base de datos vacia) ---
+      ADMIN_EMAIL: ${FREESCOUT_ADMIN_EMAIL:?FREESCOUT_ADMIN_EMAIL es obligatoria}
+      ADMIN_FIRST_NAME: Administrador
+      ADMIN_LAST_NAME: ASPEFO
+      ADMIN_PASS: ${FREESCOUT_ADMIN_PASSWORD:?FREESCOUT_ADMIN_PASSWORD es obligatoria}
       # --- Correo para el envio y la recepcion de tickets ---
       FREESCOUT_MAIL_HOST: ${FREESCOUT_MAIL_HOST:-}
+      # --- Identidad publica y localizacion ---
+      FREESCOUT_APP_TIMEZONE: ${FREESCOUT_TIMEZONE:-America/Lima}
+      FREESCOUT_APP_LOCALE: ${FREESCOUT_LOCALE:-es}
+      # --- Correo para el envio y la recepcion de tickets ---
       FREESCOUT_MAIL_PORT: ${FREESCOUT_MAIL_PORT:-587}
       FREESCOUT_MAIL_USERNAME: ${FREESCOUT_MAIL_USERNAME:-}
       FREESCOUT_MAIL_PASSWORD: ${FREESCOUT_MAIL_PASSWORD:-}
@@ -101,20 +89,23 @@ services:
       PHP_MEMORY_LIMIT: 512M
       PHP_UPLOAD_LIMIT: "${FREESCOUT_MAX_UPLOAD_MB:-10}M"
       TZ: ${FREESCOUT_TIMEZONE:-America/Lima}
-      # Nota: los nombres de variables corresponden al prefijo FREESCOUT_*
-      # usado por la imagen nfrastack/freescout. Si se cambia de imagen
-      # hay que revisar la documentacion oficial de cada variable.
+      # Variables de configuracion con prefijo FREESCOUT_ son escritas por la
+      # imagen en su .env. Las variables de admin y base de datos quedan
+      # sin prefijo porque la imagen las trata de forma especial.
     volumes:
       - helpdesk_data:/data
     networks:
+      - apf2_public
       - apf2_private
     healthcheck:
-      # 127.0.0.1 y no localhost: el mismo criterio del frontend, para no
-      # depender de como resuelva /etc/hosts dentro del contenedor.
-      test: ["CMD-SHELL", "wget -q -O /dev/null --timeout=10 http://127.0.0.1/ || exit 1"]
-      interval: 30s
+      # 127.0.0.1 y no localhost: el mismo criterio del frontend.
+      # La primera corrida de FreeScout puede tardar 2-5 minutos en completar
+      # migraciones y el arranque inicial. Por eso se da mas tolerancia.
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1/login || exit 1"]
+      interval: 20s
       timeout: 10s
-      retries: 5
-      start_period: 60s
-    # Sin 'ports:': el acceso al portal de tickets es por el proxy del
-    # portal (nginx) en /soporte, nunca directo al contenedor.
+      retries: 60
+      start_period: 900s
+    # Unicamente el host publico del helpdesk queda publicado en el host.
+    ports:
+      - 8081:80

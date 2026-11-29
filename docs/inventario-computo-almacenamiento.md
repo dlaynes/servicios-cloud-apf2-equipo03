@@ -27,7 +27,8 @@ Leyenda de estados:
 |---|---|---|---|---|---|---|
 | S-01 | Volumen `apf2_db_data` | Volumen Docker (bind sobre el host) | Todo el contenido de MySQL 8: tablas `users`, `applicants`, `exam_results` | Montado en `/var/lib/mysql` del contenedor R-03 | `docker compose restart db` conserva los datos; sobrevive a `down` sin `-v` | IMPLEMENTADO |
 | S-02 | Bucket de objetos S3 (diseno) | Almacenamiento de objetos | Documentos de postulacion, constancias, imagenes del portal y archivos estaticos | Acceso desde la aplicacion con permisos por rol (AWS IAM) | Politica de ciclo de vida y copia de seguridad por definir | SIMULADO |
-| S-03 | Copias automaticas de RDS (diseno) | Snapshots y backups gestionados | Copias de la base de datos con retencion configurable | Servicio administrado de AWS | Se validara en APF3 con una restauracion real | SIMULADO |
+| S-03 | Copias automaticas de RDS (diseno) | Snapshots y backups gestionados | Copias de la base de datos con retencion configurable | Servicio administrado de AWS | Falta backup/restore del Proyecto Final | SIMULADO |
+| S-04 | Volumen `apf2_backend_data` | Volumen Docker independiente | Documentos adjuntos y comprobantes generados | Acceso controlado por la API y roles JWT | Verificado por E-07 con persistencia en `/app/data` | IMPLEMENTADO |
 
 ## 3. Detalle de la configuracion de los contenedores
 

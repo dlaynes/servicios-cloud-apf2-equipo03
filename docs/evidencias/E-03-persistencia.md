@@ -14,7 +14,7 @@ automaticas de RDS y S3 son SIMULADAS.
 | Identificador | `S-01` |
 | Tipo | Volumen Docker (bind mount sobre el host) |
 | Nombre | `apf2_db_data` |
-| Contenido | Todo el almacenamiento de MySQL 8: tablas `users`, `applicants`, `exam_results` |
+| Contenido | Todas las tablas de MySQL 8, incluidas `users`, `applicants`, `exam_results` y tablas complementarias de RF-03/RF-04 |
 | Punto de montaje | `/var/lib/mysql` en el contenedor `apf2-db` |
 | Datos | Postulantes, datos de postulacion, resultados del examen, usuarios administradores |
 | Politica de conservacion | Sobrevive a `docker compose stop`, `restart` y `down` (sin `-v`) |
@@ -51,6 +51,14 @@ applicants
 exam_results
   id, applicant_id (unico), score, maximum_score, status, published_at
   -> resultado del examen, relacion 1:1 con el postulante
+
+applicant_documents
+  id, applicant_id, document_type, storage_key, sha256, status, ...
+  -> documentos adjuntos del postulante (RF-03)
+
+comprobantes
+  id, applicant_id, serial, sha256, storage_key, state, ...
+  -> comprobantes emitidos (RF-04)
 ```
 
 Los campos `organization` y `status` se persisten como cadenas
@@ -95,12 +103,13 @@ Los pasos 1 a 5 demuestran que la escritura llega a la base de datos, que
 la lectura posterior la recupera y que el estado persiste entre peticiones
 y entre conexiones distintas del pool.
 
-## Continuidad prevista (APF3)
+## Continuidad prevista para el Proyecto Final
 
 El objetivo de continuidad del APF1 es RPO de 1 hora y RTO de 4 horas.
 En el laboratorio la persistencia cubre la reinicializacion de
-contenedores, pero no la perdida del host. El APF3 incorpora copias
-automaticas con retencion y una prueba real de restauracion sobre RDS.
+contenedores, pero no la perdida del host. El Proyecto Final incorpora copias
+automaticas o respaldo manual reproducible y una prueba real de restauracion
+para validar RPO en el alcance definido.
 
 ## Archivos relacionados
 
