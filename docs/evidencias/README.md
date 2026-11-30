@@ -26,15 +26,15 @@ E-07) que se usa en la matriz de trazabilidad, el informe y el video.
 |---|---|
 | E-01 | Verificada en el laboratorio Docker; el equivalente AWS permanece simulado. |
 | E-02 | Verificada con compilacion, endpoint de salud y matriz de roles. |
-| E-03 | Verificada como persistencia entre reinicios; falta backup/restore como evidencia final. |
+| E-03 | Verificada como persistencia entre reinicios; backup/restore verificado en E-11. |
 | E-04 | Configuracion verificada y despliegue real registrado; E-07 confirma el stack en marcha. |
 | E-05 | Repositorio, codificacion y ausencia de secretos verificadas. |
 | E-06 | Parcial: muestra healthchecks y logs; requiere metricas, panel y alerta para el Proyecto Final. |
 | E-07 | Verificada el 24/10/2026 con 28 de 28 comprobaciones RF-03/RF-04/RF-08. |
 | E-08 | Infraestructura RF-09 lista en `http://localhost:8081/login`; falta caso end-to-end. |
-| E-09 | Observabilidad local lista; falta corrida de evidencia. |
-| E-10 | Script de carga listo; falta corrida base/escalada. |
-| E-11 | Script de resiliencia listo; falta corrida y registro de RTO/RPO. |
+| E-09 | Stack activo y dashboard accesible; falta captura formal del dashboard y regla. |
+| E-10 | Verificada con corridas base y escalada; logs registrados. |
+| E-11 | Verificada con reinicio backend/db, backup/restore y persistencia. |
 
 E-04 y E-07 quedan como la fuente de verdad del despliegue con contenedores.
 Las evidencias anteriores conservan el historico del bloqueo de Docker que

@@ -56,10 +56,10 @@ Los estados fueron reconciliados con E-07, el cierre funcional de RF-03, RF-04 y
 |---|---|---|
 | RNF-01 Disponibilidad 99,9 % | Parcialmente implementado | El healthcheck y `restart: unless-stopped` cubren fallos del contenedor. La disponibilidad medida en el tiempo requiere balanceador y varias zonas; esta pendiente para la fase de despliegue real. |
 | RNF-02 Escalabilidad automatica | No implementado | Requiere orquestador/autoescalado; hay criterio inicial en E-06. |
-| RNF-03 Rendimiento: 95 % de solicitudes en 3 s | Parcialmente implementado | El proxy inverso y la conexion persistente a BD favorecen la latencia. Falta la prueba de carga del Proyecto Final. |
+| RNF-03 Rendimiento: 95 % de solicitudes en 3 s | Medido localmente | La prueba de 40 iteraciones registr? p50/p95 y 0 errores en E-10; requiere mas carga para validar 95 % en producci?n. |
 | RNF-04 Seguridad: HTTPS, minimo privilegio, registro de eventos | Parcialmente implementado | Minimo privilegio y registro de eventos implementados. HTTPS quedara en el borde del despliegue real; el laboratorio actual mantiene HTTP local. |
 | RNF-05 Proteccion de datos: cifrado en transito y en reposo, acceso por roles | Parcialmente implementado | Control de acceso por roles y separacion de red implementados. El cifrado en transito y en reposo corresponde al despliegue real; el laboratorio declara esta limitacion. |
-| RNF-06 Continuidad: respaldos, RPO 1 h, RTO 4 h | Parcialmente implementado | El volumen conserva los datos entre reinicios. Falta el backup/restore y el valor de RPO del Proyecto Final. |
+| RNF-06 Continuidad: respaldos, RPO 1 h, RTO 4 h | Implementado localmente | Backup/restore, persistencia y RPO de 0 min tras restore verificados en E-11; rollback sigue documentado y puede ejecutarse. |
 | RNF-07 Monitoreo: metricas, logs y alarmas | Implementado localmente | Actuator/Prometheus/Grafana con reglas de alerta; falta corrida final de evidencia. |
 | RNF-08 Usabilidad adaptable | Implementado | Layout responsivo del portal y formularios con validacion. |
 | RNF-09 Atencion y trazabilidad de tickets | Implementado localmente | FreeScout con base/volumen propio y ruta `http://localhost:8081/login`; falta corrida end-to-end. |

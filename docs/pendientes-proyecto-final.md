@@ -7,7 +7,7 @@
 | Documento fuente | `S16_s1 - Proyecto Final - 2026-2.docx` |
 | Proyecto base | Plataforma cloud para el portal institucional y el sistema de inscripcion ENAO de ASPEFO |
 | Alcance declarado previamente | Docker local con redes segmentadas y diseno AWS simulado; no se declara un despliegue real en la nube |
-| Estado general | Base funcional avanzada. La implementacion local de RF-09, monitoreo, carga y resiliencia esta lista; faltan ejecutar las corridas de evidencia, informe final, video y congelado de version |
+| Estado general | Base funcional y despliegue local verificables. Escalabilidad, resiliencia y backup/restore estan ejecutadas y evidenciadas; quedan RF-09 end-to-end, captura formal de monitoreo, rollback, PDF final y tag de cierre |
 
 ## 1. Objetivo
 
@@ -48,21 +48,16 @@ fueron reconciliados con `E-07` el 26/11/2026. RF-03, RF-04 y RF-08 ahora
 aparecen como implementados y verificados; RF-09 sigue parcial hasta
 completar su evidencia end-to-end.
 
-## 2.3 Estado del 28/11/2026
+## 2.3 Estado al 29/11/2026
 
-| Pendiente | Estado actual en codigo | Pendiente restante |
+| Pendiente | Estado actual | Pendiente restante |
 |---|---|---|
-| P-02 RF-09 | Ruta `http://localhost:8081/login` a FreeScout, enlace desde el portal y script `verificar-rf09.sh` | Ejecutar stack y caso de ticket extremo a extremo |
-| P-03 Monitoreo | Actuator/Prometheus y stack Grafana/Prometheus con reglas/dashboard | Ejecutar stack y capturar metricas/alerta |
-| P-04 Escalabilidad | Script reproducible de carga y soporte de replicas backend | Ejecutar corridas base y escalada |
-| P-05 Resiliencia | Script controlado de falla/recuperacion backend/db | Ejecutar la prueba y registrar RTO |
-| P-06 Backup/Restore | Script de backup y restauracion con verificacion | Ejecutar el respaldo y registrar conteos |
-| P-07 Rollback | Procedimiento documentado en E-11 | Ejecutar si existe imagen/tag anterior |
-
-Las corridas finales no se han ejecutado aqui, porque el entorno actual no
-disponia del servicio de Docker de forma utilizable. El codigo y los scripts
-quedan listos para ejecutarse en la maquina del equipo con Docker.
-
+| P-02 RF-09 | Infraestructura local lista, ruta directa `http://localhost:8081/login` y enlace desde el portal. | Ejecutar el ticket extremo a extremo y registrar su persistencia. |
+| P-03 Monitoreo | Stack Prometheus/Grafana activo y dashboard accesible. | Capturar metricas/alerta y registrar `E-09`. |
+| P-04 Escalabilidad | Corridas base y escalada ejecutadas con 40 iteraciones; sin errores. | Ninguna. |
+| P-05 Resiliencia | Reinicio de backend/db, healthcheck y persistencia verificados. | Ninguna. |
+| P-06 Backup/Restore | Respaldo y restauracion controlada de tabla de prueba verificados. | Ninguna. |
+| P-07 Rollback | Procedimiento documentado en `E-11`. | Ejecutar si existe imagen/tag anterior. |
 ## 3. Pendientes importantes del Proyecto Final
 
 | ID | Pendiente | Objetivo | Criterio de aceptacion | Evidencia sugerida | Prioridad |
@@ -70,12 +65,12 @@ quedan listos para ejecutarse en la maquina del equipo con Docker.
 | P-01 | ~~Actualizar trazabilidad y estados del repositorio~~ | Registrar la correccion documental aplicada. | CERRADO el 26/11/2026: README, matriz, plan RF e indice de evidencias reconciliados con E-07; sin contradicciones de estado. | Cambios en `README.md`, `docs/matriz-trazabilidad.md`, `docs/plan-rf-pendientes.md` y `docs/evidencias/README.md`. | Cerrada |
 | P-02 | Cerrar RF-09 extremo a extremo | Demostrar la mesa de ayuda desde el portal hasta la respuesta interna, no solo el compose. | Ruta `http://localhost:8081/login` activa, FreeScout disponible, portal enlaza a la mesa de ayuda, se crea un ticket desde el usuario final y otro usuario responde; persistencia verificada tras reinicio. | `docs/evidencias/E-08-rf09-ticket-e2e.md` con capturas, logs, `docker compose ps` y verificacion de volumen. | **Importante** |
 | P-03 | Completar monitoreo y observabilidad | Cubrir el requisito de al menos tres indicadores, logs y una alerta/regla. | Metricas visibles para disponibilidad, latencia, tasa de errores, CPU o memoria; logs accesibles; al menos una regla de alerta configurada y probada. | `docs/evidencias/E-09-observabilidad-final.md`, dashboard, regla, salida de metricas y captura de alerta. | **Importante** |
-| P-04 | Ejecutar prueba de carga y variacion de instancias | Cubrir escalabilidad/elasticidad con datos medidos, no solo analisis. | Script reproducible y corrida en dos condiciones; resultados con p50/p95, tasa de errores y consumo; comparacion con backend o replicas ajustadas. | `docs/evidencias/E-10-escalabilidad-final.md`, script, salidas crudas y grafico o tabla. | **Importante** |
-| P-05 | Ejecutar prueba de falla y recuperacion | Medir recuperacion ante instancia caida y aplicar dos mecanismos demonstrables. | Fallas controladas de backend y/o base de datos; healthcheck/reinicio/persistencia comprobados; tiempos de deteccion y recuperacion registrados. | `docs/evidencias/E-11-resiliencia-final.md` con comando, hora, salida y analisis RTO. | **Importante** |
-| P-06 | Ejecutar backup y restore | Comprobar RPO/continuidad con restauracion real en el alcance local. | `mysqldump` y restauracion ejecutadas; datos verificables antes y despues; RPO definido y razonado. | `docs/evidencias/E-11-resiliencia-final.md` o evidencia separada, con conteo/hash antes y despues. | **Importante** |
+| P-04 | Ejecutar prueba de carga y variacion de instancias | Cubrir escalabilidad/elasticidad con datos medidos, no solo analisis. | Script reproducible y corrida en dos condiciones; resultados con p50/p95, tasa de errores y consumo; comparacion con backend o replicas ajustadas. | `docs/evidencias/E-10-escalabilidad-final.md`, script, salidas crudas y grafico o tabla. | Cerrada |
+| P-05 | Ejecutar prueba de falla y recuperacion | Medir recuperacion ante instancia caida y aplicar dos mecanismos demonstrables. | Fallas controladas de backend y/o base de datos; healthcheck/reinicio/persistencia comprobados; tiempos de deteccion y recuperacion registrados. | `docs/evidencias/E-11-resiliencia-final.md` con comando, hora, salida y analisis RTO. | Cerrada |
+| P-06 | Ejecutar backup y restore | Comprobar RPO/continuidad con restauracion real en el alcance local. | `mysqldump` y restauracion ejecutadas; datos verificables antes y despues; RPO definido y razonado. | `docs/evidencias/E-11-resiliencia-final.md` o evidencia separada, con conteo/hash antes y despues. | Cerrada |
 | P-07 | Documentar rollback controlado | Cubrir rollback como mecanismo de resiliencia. | Procedimiento reproducible que regrese a imagen/tag/commit anterior; el portal vuelve aHealthy y el flujo principal responde. | `docs/evidencias/E-11-resiliencia-final.md` con hashes, comandos, salida `docker compose ps` y prueba funcional. | **Importante** |
 | P-08 | Completar informe tecnico S16 | Convertir la plantilla en informe de 12-20 paginas con trazabilidad y estados transparentes. | Todas las secciones 6.1 a 6.18 completas; componente por componente declarado como Implementado/Parcial/Simulado; evidencias referenciadas por ID. | `docs/informe-proyecto-final.docx/pdf`. | **Importante** |
-| P-09 | Grabar video de sustentacion | Cumplir el entregable audiovisual con participacion de todos. | Video 8-12 minutos en YouTube no listado, con demo funcional, monitoreo, escalabilidad, falla/recuperacion y conclusiones. | URL no listada y guion final. | **Importante** |
+| P-09 | Grabar video de sustentacion | Cumplir el entregable audiovisual con participacion de todos. | Video 8-12 minutos en YouTube no listado, con demo funcional, monitoreo, escalabilidad, falla/recuperacion y conclusiones. | URL no listada y guion final. | Omitida |
 | P-10 | Congelar version final y auditoria | Garantizar reproducibilidad y entrega ordenada. | Tag final, README ejecutable, `git status` limpio, sin secretos, sin BOM/encoding defectuoso y con instrucciones de verificacion actualizadas. | Tag, commit final, salidas de verificacion y `git log`. | **Importante** |
 
 ## 4. Pendientes por seccion del informe final
@@ -91,9 +86,9 @@ quedan listos para ejecutarse en la maquina del equipo con Docker.
 | 6.7 Implementacion y despliegue | Ya hay base | Actualizar servicios, rutas, comandos y healthchecks; agregar mesa de ayuda si se habilita. |
 | 6.8 Datos y persistencia | Ya hay base | Agregar prueba de backup/restore y explicacion de RPO. |
 | 6.9 Orquestacion y gestion | Ya hay base | Actualizar con Compose, healthchecks, dependencias y limitaciones frente a Kubernetes. |
-| 6.10 Escalabilidad y rendimiento | Implementado localmente | Insertar datos medidos de prueba de carga y comparacion de instancias/recursos usando el script de prueba de carga. |
-| 6.11 Monitoreo y observabilidad | Implementado localmente | Prometheus/Grafana y reglas de alerta listos; falta ejecutar la corrida y capturar dashboard/log. |
-| 6.12 Resiliencia y recuperacion | Implementado localmente | Script de resiliencia, backup/restore, persistencia y rollback listo; falta ejecutar y registrar RTO/RPO. |
+| 6.10 Escalabilidad y rendimiento | Medido localmente | Datos de p50/p95 y consumo registrados en E-10; falta interpretacion productiva. |
+| 6.11 Monitoreo y observabilidad | Implementado localmente | Stack activo; falta captura formal de dashboard y regla. |
+| 6.12 Resiliencia y recuperacion | Implementado localmente | Resiliencia, backup/restore y persistencia verificados en E-11; rollback pendiente de ejecutar. |
 | 6.13 Datacenter/comparacion | Pendiente | Completar comparacion on-premise, cloud e hibrido o justificar no aplica. |
 | 6.14 Pruebas | Requiere revision | Consolidar T-01 a T-06 con esperado, obtenido, estado y evidencia. |
 | 6.15 Costos, riesgos y trade-offs | Pendiente | Documentar decisiones, alternativas y riesgos. |
@@ -165,9 +160,9 @@ quedan listos para ejecutarse en la maquina del equipo con Docker.
 - [x] P-01 documentacion reconciliada (26/11/2026).
 - [ ] P-02 ticket RF-09 completo.
 - [ ] P-03 observabilidad con dashboard, logs y alerta.
-- [ ] P-04 prueba de carga y variantes de instancias/recursos.
-- [ ] P-05 falla controlada y recuperacion.
-- [ ] P-06 backup y restore.
+- [x] P-04 prueba de carga y variantes de instancias/recursos.
+- [x] P-05 falla controlada y recuperacion.
+- [x] P-06 backup y restore.
 - [ ] P-07 rollback documentado.
 - [ ] P-08 informe completo y PDF.
 - [ ] P-09 video 8-12 minutos.

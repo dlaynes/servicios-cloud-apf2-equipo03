@@ -12,7 +12,7 @@ y base de la mesa de ayuda RF-09.
 | Curso | Servicios Cloud (100000S91T) - Semana 16 - PF |
 | Docente | Rodriguez Vilcarromero, Carlos Daniel |
 | Seccion | 42880 |
-| Integrantes | Laynes Gonzales, Donato Cassel (U23201439); Puma Polo, Paolo Ricardo (U21300760); Quispe Rodriguez, Marita Lizet (U23209774) |
+| Integrantes | Figueroa Quispe, Marlon Dayer; Laynes Gonzales, Donato Cassel (U23201439); Puma Polo, Paolo Ricardo (U21300760); Quispe Rodriguez, Marita Lizet (U23209774) |
 | Repositorio | https://github.com/dlaynes/servicios-cloud-apf2-equipo04 |
 
 ## 1. Que contiene este repositorio
@@ -313,7 +313,7 @@ El proyecto distingue tres estados. Este es el estado verificable en la version 
 | RF-09 mesa de ayuda | **PARCIALMENTE IMPLEMENTADO** | FreeScout tiene compose, red y volumen; falta el ticket extremo a extremo desde el portal. |
 | Portal institucional | **IMPLEMENTADO** | Frontend React compilado, 0 errores de TypeScript. |
 | VPC de AWS, RDS, ALB, NAT | **SIMULADO** | Definido en `infra/cloud/` con Terraform; no desplegado en AWS. |
-| Monitoreo y alertas | **IMPLEMENTADO LOCALMENTE** | Prometheus y Grafana local; backend expone `/actuator/prometheus`. Falta ejecutar la corrida final de evidencia. |
+| Monitoreo y alertas | **IMPLEMENTADO LOCALMENTE** | Prometheus/Grafana activos; backend `/actuator/prometheus`. Falta captura formal de dashboard/regla. |
 
 > No se afirma en ningun documento que exista un despliegue en la nube.
 > Los recursos de AWS son el diseno del destino, no un despliegue

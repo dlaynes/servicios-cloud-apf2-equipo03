@@ -2,7 +2,7 @@
 
 **Que demuestra:** metricas de disponibilidad, latencia, tasa de errores, CPU/memoria y alerta centralizada en la solucion final.
 
-**Estado actual:** implementacion local lista; falta iniciar el stack de Prometheus/Grafana y capturar la corrida.
+**Estado actual:** stack Prometheus/Grafana activo y dashboard accesible; falta captura formal del dashboard y de la regla.
 
 ## Procedimiento
 
