@@ -2,7 +2,7 @@
 
 Registro de las verificaciones realizadas en el avance y cierre funcional
 del Proyecto Final. Cada evidencia tiene un identificador estable (E-01 a
-E-07) que se usa en la matriz de trazabilidad, el informe y el video.
+E-12) que se usa en la matriz de trazabilidad, el informe y el video.
 
 ## Indice
 
@@ -15,10 +15,12 @@ E-07) que se usa en la matriz de trazabilidad, el informe y el video.
 | E-05 | Repositorio, documentacion y control de secretos | Texto | `E-05-repositorio.md` |
 | E-06 | Observabilidad: logs, healthchecks y metricas | Texto | `E-06-observabilidad.md` |
 | E-07 | Ciclo funcional end-to-end de RF-03, RF-04 y RF-08 | Texto | `E-07-ciclo-funcional-rf.md` |
-| E-08 | RF-09 ticket end-to-end en FreeScout | Texto | `E-08-rf09-ticket-e2e.md` |
+| E-08 | RF-09 ticket end-to-end en osTicket | Texto | `E-08-rf09-ticket-e2e.md` |
 | E-09 | Observabilidad final | Texto | `E-09-observabilidad-final.md` |
 | E-10 | Escalabilidad y elasticidad final | Texto | `E-10-escalabilidad-final.md` |
 | E-11 | Resiliencia, respaldo y restauracion | Texto | `E-11-resiliencia-final.md` |
+| E-12 | Stack declarativo desplegado en Kind | Texto | `E-12-kubernetes.md` |
+| E-13 | Carga K6 en Kubernetes | Texto | `E-10-carga-k8s-*.log` |
 
 ## Estado de las evidencias
 
@@ -29,14 +31,15 @@ E-07) que se usa en la matriz de trazabilidad, el informe y el video.
 | E-03 | Verificada como persistencia entre reinicios; backup/restore verificado en E-11. |
 | E-04 | Configuracion verificada y despliegue real registrado; E-07 confirma el stack en marcha. |
 | E-05 | Repositorio, codificacion y ausencia de secretos verificadas. |
-| E-06 | Parcial: muestra healthchecks y logs; requiere metricas, panel y alerta para el Proyecto Final. |
+| E-06 | Implementado localmente: healthchecks, logs, metricas, panel y reglas; pendiente captura final. |
 | E-07 | Verificada el 24/10/2026 con 28 de 28 comprobaciones RF-03/RF-04/RF-08. |
-| E-08 | Infraestructura RF-09 lista en `http://localhost:8081/login`; falta caso end-to-end. |
-| E-09 | Stack activo y dashboard accesible; falta captura formal del dashboard y regla. |
-| E-10 | Verificada con corridas base y escalada; logs registrados. |
-| E-11 | Verificada con reinicio backend/db, backup/restore y persistencia. |
+| E-08 | Infraestructura RF-09 lista en Compose y Kind (`http://localhost:30081/open.php`); falta caso end-to-end. |
+| E-09 | Stack activo, dashboard y reglas cargadas; incluye metrica de errores del navegador. Falta captura final. |
+| E-10 | Verificada con corridas base/escalada en Docker y carga K6 en Kind. |
+| E-11 | Verificada en Docker y en Kubernetes con self-healing, backup/restore y persistencia con PVC. |
+| E-13 | Verificada en Kind con Jobs/K6: 2679 peticiones, 0 errores y p95 < 3 s. |
 
-E-04 y E-07 quedan como la fuente de verdad del despliegue con contenedores.
+E-04, E-07 y E-12 quedan como la fuente de verdad del despliegue con contenedores.
 Las evidencias anteriores conservan el historico del bloqueo de Docker que
 existio en el entorno de elaboracion, pero no representan un pendiente de
 ejecucion en la version actual.

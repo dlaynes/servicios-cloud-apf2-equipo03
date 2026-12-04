@@ -34,8 +34,8 @@ Este documento consolida los pendientes del Proyecto Final a partir de la planti
 | Ciclo funcional RF-03/RF-04/RF-08 | Verificado | E-07 registra 28 de 28 comprobaciones correctas. |
 | Repositorio, README y no-secretos | Implementado en APF2 | Requiere revision final antes del cierre. |
 | Diseno AWS | Simulado | Terraform y equivalencias documentadas, sin despliegue en AWS. |
-| RF-09 mesa de ayuda | Parcial | FreeScout y su compose existen en `http://localhost:8081/login`, con enlace desde el portal; queda probar el ticket extremo a extremo. |
-| Monitoreo | Parcial | Hay healthchecks y logs, pero faltan metricas centralizadas, dashboard y alerta. |
+| RF-09 mesa de ayuda | Parcial | osTicket y su compose existen en `http://localhost:8081/open.php`, con enlace desde el portal; queda probar el ticket extremo a extremo. |
+| Monitoreo | Implementado localmente | Prometheus/Grafana activos; backend, JVM y errores del navegador con dashboard y reglas. Falta captura final en E-09. |
 | Resiliencia y RTO/RPO | Parcial | Mecanismos definidos, pero faltan pruebas controladas y valores medidos. |
 | Escalabilidad y elasticidad | Pendiente | No hay prueba de carga ni comparacion con variacion de instancias/recursos. |
 | Informe final S16 | Pendiente | La plantilla no esta completada ni convertida en PDF final. |
@@ -48,23 +48,24 @@ fueron reconciliados con `E-07` el 26/11/2026. RF-03, RF-04 y RF-08 ahora
 aparecen como implementados y verificados; RF-09 sigue parcial hasta
 completar su evidencia end-to-end.
 
-## 2.3 Estado al 29/11/2026
+## 2.3 Estado al 29/11/2026 y 02/12/2026
 
 | Pendiente | Estado actual | Pendiente restante |
 |---|---|---|
-| P-02 RF-09 | Infraestructura local lista, ruta directa `http://localhost:8081/login` y enlace desde el portal. | Ejecutar el ticket extremo a extremo y registrar su persistencia. |
-| P-03 Monitoreo | Stack Prometheus/Grafana activo y dashboard accesible. | Capturar metricas/alerta y registrar `E-09`. |
-| P-04 Escalabilidad | Corridas base y escalada ejecutadas con 40 iteraciones; sin errores. | Ninguna. |
-| P-05 Resiliencia | Reinicio de backend/db, healthcheck y persistencia verificados. | Ninguna. |
-| P-06 Backup/Restore | Respaldo y restauracion controlada de tabla de prueba verificados. | Ninguna. |
+| P-02 RF-09 | Infraestructura lista en Docker y Kind; ruta activa `http://localhost:30081/open.php` en Kind y enlace desde el portal. | Ejecutar el ticket extremo a extremo y registrar su persistencia. |
+| P-03 Monitoreo | Stack Prometheus/Grafana activo; backend, CPU/memoria y errores del navegador ya tienen metricas, dashboard y reglas. | Ejecutar captura final del panel/regla y registrar `E-09`. |
+| P-04 Escalabilidad | Corridas base/escalada en Docker y carga K6 en Kubernetes con 0 errores y p95<3 s. | Ninguna. |
+| P-05 Resiliencia | Reinicio backend/db, self-healing en Kubernetes, backup/restore y persistencia con PVC verificados. | Ninguna. |
+| P-06 Backup/Restore | Backup/restore controlado verificados en Docker y Kubernetes (mysqldump + PVC). | Ninguna. |
 | P-07 Rollback | Procedimiento documentado en `E-11`. | Ejecutar si existe imagen/tag anterior. |
+| P-11 Kubernetes | Cluster Kind activo; secretos aplicados y stack desplegado con Kustomize. | Ninguna; conservar la salida de `scripts/verificar-k8s.ps1` y E-12. |
 ## 3. Pendientes importantes del Proyecto Final
 
 | ID | Pendiente | Objetivo | Criterio de aceptacion | Evidencia sugerida | Prioridad |
 |---|---|---|---|---|---|
 | P-01 | ~~Actualizar trazabilidad y estados del repositorio~~ | Registrar la correccion documental aplicada. | CERRADO el 26/11/2026: README, matriz, plan RF e indice de evidencias reconciliados con E-07; sin contradicciones de estado. | Cambios en `README.md`, `docs/matriz-trazabilidad.md`, `docs/plan-rf-pendientes.md` y `docs/evidencias/README.md`. | Cerrada |
-| P-02 | Cerrar RF-09 extremo a extremo | Demostrar la mesa de ayuda desde el portal hasta la respuesta interna, no solo el compose. | Ruta `http://localhost:8081/login` activa, FreeScout disponible, portal enlaza a la mesa de ayuda, se crea un ticket desde el usuario final y otro usuario responde; persistencia verificada tras reinicio. | `docs/evidencias/E-08-rf09-ticket-e2e.md` con capturas, logs, `docker compose ps` y verificacion de volumen. | **Importante** |
-| P-03 | Completar monitoreo y observabilidad | Cubrir el requisito de al menos tres indicadores, logs y una alerta/regla. | Metricas visibles para disponibilidad, latencia, tasa de errores, CPU o memoria; logs accesibles; al menos una regla de alerta configurada y probada. | `docs/evidencias/E-09-observabilidad-final.md`, dashboard, regla, salida de metricas y captura de alerta. | **Importante** |
+| P-02 | Cerrar RF-09 extremo a extremo | Demostrar la mesa de ayuda desde el portal hasta la respuesta interna, no solo el compose. | Ruta activa en Kind `http://localhost:30081/open.php`, osTicket disponible, portal enlaza a la mesa de ayuda, se crea un ticket desde el usuario final y otro usuario responde; persistencia verificada tras reinicio. | `docs/evidencias/E-08-rf09-ticket-e2e.md` con capturas, logs, estado de pods y verificacion de PVC/volumen. | **Importante** |
+| P-03 | Completar monitoreo y observabilidad | Cubrir indicadores de backend, aplicacion y navegador con logs y alertas. | Metricas visibles para disponibilidad, latencia, errores 5xx, errores de JavaScript/API, CPU y memoria; logs accesibles; reglas `BackendUnavailable`, `HttpLatencyP95High`, `Http5xxRateHigh` y `ClientErrorsHigh` cargadas y probadas. | `docs/evidencias/E-09-observabilidad-final.md`, dashboard, reglas, salida de metricas y captura de alerta. | **Importante** |
 | P-04 | Ejecutar prueba de carga y variacion de instancias | Cubrir escalabilidad/elasticidad con datos medidos, no solo analisis. | Script reproducible y corrida en dos condiciones; resultados con p50/p95, tasa de errores y consumo; comparacion con backend o replicas ajustadas. | `docs/evidencias/E-10-escalabilidad-final.md`, script, salidas crudas y grafico o tabla. | Cerrada |
 | P-05 | Ejecutar prueba de falla y recuperacion | Medir recuperacion ante instancia caida y aplicar dos mecanismos demonstrables. | Fallas controladas de backend y/o base de datos; healthcheck/reinicio/persistencia comprobados; tiempos de deteccion y recuperacion registrados. | `docs/evidencias/E-11-resiliencia-final.md` con comando, hora, salida y analisis RTO. | Cerrada |
 | P-06 | Ejecutar backup y restore | Comprobar RPO/continuidad con restauracion real en el alcance local. | `mysqldump` y restauracion ejecutadas; datos verificables antes y despues; RPO definido y razonado. | `docs/evidencias/E-11-resiliencia-final.md` o evidencia separada, con conteo/hash antes y despues. | Cerrada |
@@ -72,6 +73,7 @@ completar su evidencia end-to-end.
 | P-08 | Completar informe tecnico S16 | Convertir la plantilla en informe de 12-20 paginas con trazabilidad y estados transparentes. | Todas las secciones 6.1 a 6.18 completas; componente por componente declarado como Implementado/Parcial/Simulado; evidencias referenciadas por ID. | `docs/informe-proyecto-final.docx/pdf`. | **Importante** |
 | P-09 | Grabar video de sustentacion | Cumplir el entregable audiovisual con participacion de todos. | Video 8-12 minutos en YouTube no listado, con demo funcional, monitoreo, escalabilidad, falla/recuperacion y conclusiones. | URL no listada y guion final. | Omitida |
 | P-10 | Congelar version final y auditoria | Garantizar reproducibilidad y entrega ordenada. | Tag final, README ejecutable, `git status` limpio, sin secretos, sin BOM/encoding defectuoso y con instrucciones de verificacion actualizadas. | Tag, commit final, salidas de verificacion y `git log`. | **Importante** |
+| P-11 | ~~Desplegar en Kubernetes~~ | Validar la orquestacion declarativa del stack. | CERRADO el 01/12/2026: pods Ready, PVC enlazados, backend healthcheck UP, portal en `30080`, helpdesk en `30081` y Grafana en `30100`. | `scripts/verificar-k8s.ps1`, `docs/evidencias/E-12-kubernetes.md`. | Cerrada |
 
 ## 4. Pendientes por seccion del informe final
 
@@ -101,10 +103,10 @@ completar su evidencia end-to-end.
 ### 5.1 RF-09
 
 1. Revisar `docker/compose-helpdesk.yaml` y variables de `config/ejemplos.env`.
-2. Confirmar que `app/aspefo-demo/src/components/Header.tsx` enlace a `http://localhost:8081/login` y que `App.tsx` redirija la ruta antigua `/soporte` hacia ese enlace.
-3. Probar FreeScout, crear un ticket desde el portal o su interfaz publica y responderlo desde el personal.
+2. Confirmar que `app/aspefo-demo/src/components/Header.tsx` enlace a `http://localhost:8081/open.php` y que `App.tsx` redirija la ruta antigua `/soporte` hacia ese enlace.
+3. Probar osTicket, crear un ticket desde el portal o su interfaz publica y responderlo desde el personal.
 4. Reiniciar `helpdesk-db` y verificar que el ticket sobrevive.
-5. Registrar el caso, incluir captura de ambos lados y documentar la licencia AGPL-3.0.
+5. Registrar el caso, incluir captura de ambos lados y documentar la licencia GPL-2.0.
 
 ### 5.2 Observabilidad
 
@@ -148,7 +150,7 @@ completar su evidencia end-to-end.
 
 | Riesgo | Impacto | Mitigacion |
 |---|---|---|
-| FreeScout requiere configuracion mayor de la prevista | Retraso en RF-09 | Acotar demo a un ticket extremo a extremo y registrar limitaciones. |
+| La imagen osTicket requiere variables exactas y una version fijada | Retraso en RF-09 | Acotar demo a un ticket extremo a extremo y registrar limitaciones. |
 | Entorno Docker no disponible en alguna maquina | Bloquea pruebas | Reproducir en la maquina del equipo, capturar bloqueos y dividir evidencias. |
 | Datos personales en logs o capturas | Riesgo de seguridad | Filtrar logs, usar datos de prueba y ocultar credenciales. |
 | Resultados insuficientes de carga | Seccion de escalabilidad debil | Documentar simulacion y limitacion; no inventar resultados. |
@@ -164,6 +166,7 @@ completar su evidencia end-to-end.
 - [x] P-05 falla controlada y recuperacion.
 - [x] P-06 backup y restore.
 - [ ] P-07 rollback documentado.
+- [x] P-11 Kubernetes en Kind desplegado y verificado (01/12/2026).
 - [ ] P-08 informe completo y PDF.
 - [ ] P-09 video 8-12 minutos.
 - [ ] P-10 tag final y version congelada.

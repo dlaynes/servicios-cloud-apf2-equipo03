@@ -19,7 +19,7 @@ import DocumentReviewPanel from './pages/enao/DocumentReviewPanel';
 import ReportsPanel from './pages/enao/ReportsPanel';
 import { useAuth } from './contexts/AuthContext';
 
-const HELPDESK_URL = import.meta.env.VITE_HELPDESK_URL || 'http://localhost:8081/login';
+const HELPDESK_URL = import.meta.env.VITE_HELPDESK_URL || 'http://localhost:8081/open.php';
 
 /** Redireccion de compatibilidad hacia la mesa de ayuda en su borde propio. */
 function ExternalRedirect({ to }: { to: string }) {

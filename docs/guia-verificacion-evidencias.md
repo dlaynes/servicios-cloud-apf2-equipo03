@@ -102,12 +102,12 @@ y reportes) necesitan un usuario de personal. Son dos formas validas:
 
 | Forma | Variables | Cuándo aplicar |
 |---|---|---|
-| Bootstrap del administrador (lo habitual) | `ADMIN_PASSWORD`, `ADMIN_USERNAME` | Si no hay usuarios y se necesita uno sin datos de ejemplo |
+| Bootstrap del administrador (lo habitual) | `ENAO_ADMIN_BOOTSTRAP_PASSWORD`, `ADMIN_USERNAME` | Si no hay usuarios y se necesita uno sin datos de ejemplo |
 | Sembrado con usuarios y postulante de ejemplo | contrasenas configuradas y las tres contrasenas `ENAO_SEED_*` | Solo en un entorno de desarrollo o de laboratorio, porque crea usuarios con contrasenas de prueba |
 
 Verificalo con `/api/health`: **el campo `adminAccount` debe ser `CONFIGURED`**
 antes de correr los pasos del RF que dependen del administrador (y `MISSING`
-significa que falta definir `ADMIN_PASSWORD`, o que el sembrado esta apagado sin
+significa que falta definir `ENAO_ADMIN_BOOTSTRAP_PASSWORD`, o que el sembrado esta apagado sin
 ningun usuario).
 
 ### 4.4 Comprobar el demonio de Docker
@@ -344,7 +344,19 @@ Pasos:
    Resultado esperado: tres contenedores con consumo acotado de CPU y
    memoria.
 
-Registro: `docs/evidencias/E-06-observabilidad.md` con las salidas.
+4. Telemetria de errores del navegador:
+
+   ```bash
+   curl -i -X POST http://localhost:8080/api/client-logs \
+     -H 'Content-Type: application/json' \
+     -d '{"events":[{"level":"warning","type":"javascript_error","message":"prueba observabilidad"}]}'
+   ```
+
+   Resultado esperado: HTTP 202 y un contador `aspefo_client_errors_total`
+   en `/actuator/prometheus` despues de la proxima recoleccion.
+
+Registro: `docs/evidencias/E-06-observabilidad.md` y
+`docs/evidencias/E-09-observabilidad-final.md` con las salidas.
 
 ### 6.6 Documentos adjuntos, comprobante y reportes (RF-03, RF-04, RF-08)
 
@@ -423,6 +435,50 @@ Pasos:
 
 Registro: `docs/evidencias/E-05-repositorio.md` con las salidas.
 
+### 6.8 E-08 - Mesa de ayuda osTicket
+
+**Objetivo:** comprobar que la ruta publica responde y que el ciclo
+ticket -> respuesta -> persistencia es reproducible.
+
+Pasos:
+
+1. Levantar la mesa de ayuda:
+
+   ```bash
+   docker compose -f docker/compose-helpdesk.yaml --env-file .env config --quiet
+   docker compose -f docker/compose-helpdesk.yaml --env-file .env up -d
+   docker compose -f docker/compose-helpdesk.yaml --env-file .env ps
+   ```
+
+   Resultado esperado: `helpdesk` y `helpdesk-db` en estado `healthy`.
+
+2. Verificar la infraestructura:
+
+   ```bash
+   bash scripts/verificar-rf09.sh http://localhost:8081
+   ```
+
+   Resultado esperado: HTTP 200 en `http://localhost:8081/open.php`.
+
+3. Ejecutar el caso manual:
+   - abrir `http://localhost:8081/open.php`;
+   - crear un ticket con datos de prueba;
+   - entrar en `http://localhost:8081/scp/login.php`;
+   - responder el ticket;
+   - verificar la respuesta con el ticket abierto por el usuario.
+
+4. Reiniciar la base dedicada sin borrar el volumen:
+
+   ```bash
+   docker compose -f docker/compose-helpdesk.yaml --env-file .env restart helpdesk-db
+   ```
+
+   Resultado esperado: el ticket y la respuesta siguen disponibles.
+
+Registro: `docs/evidencias/E-08-rf09-ticket-e2e.md` con capturas del
+formulario publico, panel interno y estado posterior al reinicio.
+
+
 ## 7. Registro de resultados
 
 ### 7.1 Convencion de nombres
@@ -474,7 +530,7 @@ Si una comprobacion falla:
 ## 10. Referencias
 
 - `docs/evidencias/README.md` - indice de las evidencias.
-- `docs/evidencias/E-01-*.md` a `E-07-*.md` - detalle de cada evidencia.
+- `docs/evidencias/E-01-*.md` a `E-11-*.md` - detalle de cada evidencia.
 - `scripts/verificar-rf.sh` - verificacion end-to-end del cierre funcional.
 - `docs/floci-cli.md` - guia opcional del emulador AWS (Floci).
 - `infra/network/README.md` - equivalencia entre Docker y la VPC de AWS.

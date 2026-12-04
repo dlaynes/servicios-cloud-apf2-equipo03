@@ -1,0 +1,54 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: apf2-config
+data:
+  SPRING_PROFILES_ACTIVE: "prod"
+  SPRING_DATASOURCE_URL: "jdbc:mysql://db:3306/enao?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+  SPRING_DATASOURCE_USERNAME: "enao"
+  SPRING_JPA_HIBERNATE_DDL_AUTO: "update"
+  FILES_STORAGE_PATH: "/app/data/documents"
+  ENAO_JWT_EXPIRATION_MS: "86400000"
+  ENAO_CORS_ALLOWED_ORIGINS: "http://localhost:8080"
+  ADMIN_USERNAME: "admin"
+  MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: "health,prometheus"
+  MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS: "always"
+  MANAGEMENT_METRICS_TAGS_APPLICATION: "backend-enao"
+  MANAGEMENT_METRICS_TAGS_ORGANIZATION: "aspefo"
+  MANAGEMENT_PROMETHEUS_METRICS_EXPORT_ENABLED: "true"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: apf2-helpdesk
+data:
+  DB_HOST: "helpdesk-db"
+  DB_PORT: "3306"
+  DB_NAME: "osticket"
+  DB_USER: "osticket"
+  INSTALL_URL: "http://localhost:8081/"
+  INSTALL_NAME: "ASPEFO Mesa de Ayuda"
+  INSTALL_EMAIL: "helpdesk@aspefo.org"
+  ADMIN_FIRSTNAME: "Administrador"
+  ADMIN_LASTNAME: "ASPEFO"
+  ADMIN_EMAIL: "admin@aspefo.org"
+  ADMIN_USER: "ostadmin"
+  TIMEZONE: "America/Lima"
+  TZ: "America/Lima"
+  CRON_INTERVAL: "5"
+  SMTP_HOST: ""
+  SMTP_PORT: "587"
+  SMTP_TLS: "1"
+  SMTP_USER: ""
+  SMTP_FROM: ""
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: apf2-helpdesk-php
+data:
+  99-aspefo-uploads.ini: |
+    ; Limites para adjuntos de tickets en la demo ASPEFO.
+    upload_max_filesize = 10M
+    post_max_size = 12M
+    memory_limit = 512M

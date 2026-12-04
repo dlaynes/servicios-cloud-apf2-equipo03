@@ -60,7 +60,7 @@ ASPEFO requiere una plataforma unica para el portal institucional y el sistema E
 | C-06 | Volumen DB | Docker volume | Implementado |
 | C-07 | VPC AWS | Terraform | Simulado |
 | C-08 | Volumen backend/documents | Docker volume | Implementado |
-| C-09 | Helpdesk | FreeScout | Implementado localmente |
+| C-09 | Helpdesk | osTicket | Implementado localmente |
 | C-10 | Monitoring | Prometheus/Grafana | Implementado localmente |
 
 ## 6.6 Infraestructura, red y seguridad
@@ -89,7 +89,7 @@ ASPEFO requiere una plataforma unica para el portal institucional y el sistema E
 |---|---|---|
 | apf2_db_data | applicants, exam_results, comprobantes, documentos | Volumet persistente, backup/restore E-11 |
 | apf2_backend_data | documentos y comprobantes | Volumen dedicado |
-| apf2_helpdesk_db_data | tickets y soporte | Volumen dedicado |
+| apf2_osticket_db_data | tickets y soporte | Volumen dedicado |
 
 ## 6.9 Orquestacion y gestion
 
@@ -117,8 +117,9 @@ ASPEFO requiere una plataforma unica para el portal institucional y el sistema E
 | Disponibilidad | `up{job="backend-enao"}` | BackendUnavailable |
 | Latencia p95 | histograma HTTP | HttpLatencyP95High |
 | Tasa de errores 5xx | contadores HTTP | Http5xxRateHigh |
+| Errores de JavaScript/API del navegador | `aspefo_client_errors_total` via `/api/client-logs` | ClientErrorsHigh |
 | CPU/memoria | metricas JVM/Actuator | umbral configurable |
-| Logs | docker logs + rotacion | revision manual |
+| Logs | docker logs + backend logs de telemetria | revision manual |
 
 ## 6.12 Resiliencia y tolerancia a fallas
 
@@ -160,7 +161,7 @@ ASPEFO requiere una plataforma unica para el portal institucional y el sistema E
 | Docker local | menor costo y reproducibilidad | no equivale a despliegue en la nube |
 | Compose | simple y local | menos elasticidad que Kubernetes |
 | Prometheus/Grafana | observabilidad directa | consume recursos del host |
-| FreeScout self-hosted | sin SaaS externo | requiere mantenimiento/backup |
+| osTicket self-hosted | sin SaaS externo | requiere mantenimiento/backup |
 | Filesystem local en RF-03 | funciona en local | migracion a S3 en produccion |
 
 ## 6.16 Repositorio y reproducibilidad

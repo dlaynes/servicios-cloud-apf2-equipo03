@@ -1,18 +1,13 @@
-# Instrucciones de ejecuci?n final (sin AWS)
+# Instrucciones de ejecución final (Local)
 
 ## 1. Objetivo
 
-Este documento te deja el paso a paso para terminar los pendientes t?cnicos del Proyecto Final en tu equipo local con Docker. No incluye despliegues en AWS ni recursos pagos en la nube.
+Despliegue local con Docker. No incluye despliegues en AWS ni recursos de pago en la nube.
 
-Si Docker a?n te niega el acceso, revisa la secci?n de soluci?n de problemas antes de continuar.
-
-## 2. Preparaci?n del entorno
+## 2. Preparación del entorno
 
 1. Abrir PowerShell en la carpeta del proyecto:
 
-```powershell
-cd "C:/Users/Donato/Downloads/Agosto 2026/Servicios-cloud/semana-16/fuente"
-```
 
 2. Verificar Docker y Compose:
 
@@ -57,21 +52,32 @@ Guarda la salida de `verificar-rf.sh` si quieres conservar una evidencia reprodu
 
 ## 4. RF-09 ? Mesa de ayuda extremo a extremo
 
-1. Levantar la mesa de ayuda:
+1. Verificar las variables de osTicket en `.env`:
+   `OSTICKET_DB_PASSWORD`, `OSTICKET_DB_ROOT_PASSWORD`,
+   `OSTICKET_INSTALL_SECRET`, `OSTICKET_INSTALL_EMAIL`,
+   `OSTICKET_ADMIN_EMAIL`, `OSTICKET_ADMIN_USER` y
+   `OSTICKET_ADMIN_PASS`.
+
+   > `OSTICKET_INSTALL_SECRET` debe ser aleatorio y nunca cambiar; si
+   > cambia, osTicket puede invalidar los datos cifrados. El correo del
+   > administrador debe ser distinto a `OSTICKET_INSTALL_EMAIL`.
+
+2. Levantar la mesa de ayuda:
 
 ```powershell
+docker compose -f docker/compose-helpdesk.yaml --env-file .env config --quiet
 docker compose -f docker/compose-helpdesk.yaml --env-file .env up -d
 docker compose -f docker/compose-helpdesk.yaml --env-file .env ps
 ```
 
-2. Verificar acceso:
+3. Verificar acceso (probado en entorno Cmder/ConEmu):
 
-```powershell
-bash ./scripts/verificar-rf09.sh http://localhost:8081/login
+```
+bash ./scripts/verificar-rf09.sh http://localhost:8081
 ```
 
-3. Hacer el caso manual completo:
-- abrir `http://localhost:8081/login`
+4. Hacer el caso manual completo:
+- abrir `http://localhost:8081/open.php`
 - enviar un ticket de prueba
 - responder el ticket desde la vista de personal
 - reiniciar `helpdesk-db` y verificar que el ticket sigue?:
@@ -96,7 +102,7 @@ docker compose -f docker/compose-helpdesk.yaml --env-file .env logs -f helpdesk
 docker compose -f docker/compose-helpdesk.yaml --env-file .env logs -f helpdesk-db
 ```
 
-La primera corrida de FreeScout puede demorar entre 2 y 5 minutos. Si despu?s de ese tiempo el app sigue fallando, revisa si los logs muestran variables faltantes o credenciales inv?lidas.
+La primera corrida de osTicket puede demorar entre 1 y 3 minutos. Si despu?s de ese tiempo el app sigue fallando, revisa si los logs muestran variables faltantes o credenciales inv?lidas.
 
 ## 5. Observabilidad ? Prometheus y Grafana
 
@@ -124,13 +130,22 @@ docker compose -f docker/compose.yaml --env-file .env exec backend wget -qO- htt
 docker compose -f docker/compose-monitoring.yaml --env-file .env exec prometheus wget -qO- http://backend:8080/actuator/prometheus
 ```
 
-4. Verificar reglas y dashboard:
+4. Verificar la telemetria de errores del navegador:
+
+```powershell
+curl.exe -i -X POST http://localhost:8080/api/client-logs -H 'Content-Type: application/json' -d '{"events":[{"level":"warning","type":"javascript_error","message":"prueba observabilidad"}]}'
+```
+
+> Si devuelve 403, reconstruye `backend` y `frontend`; la imagen en ejecucion
+> todavia no contiene la nueva configuracion de seguridad.
+
+5. Verificar reglas y dashboard:
 
 ```powershell
 bash ./scripts/verificar-monitoring.sh http://localhost:8080 http://localhost:3000
 ```
 
-5. Abrir Grafana en:
+6. Abrir Grafana en:
 
 ```text
 http://localhost:3000
@@ -140,10 +155,11 @@ Revisa los indicadores:
 - disponibilidad
 - latencia
 - tasa de errores
+- errores de JavaScript/API del navegador
 - CPU
 - memoria
 
-6. Guarda capturas del dashboard y de la regla de alerta en:
+7. Guarda capturas del dashboard y de la regla de alerta en:
 
 ```text
 docs/evidencias/E-09-observabilidad-final.md
@@ -309,14 +325,78 @@ Solo haz el tag si la auditor?a final pasa.
    ```powershell
    docker compose -f docker/compose-helpdesk.yaml --env-file .env logs -f helpdesk
    ```
-2. Si la ruta `http://localhost:8081/login` devuelve error:
-   - confirma que FreeScout est? healthy
+2. Si la ruta `http://localhost:8081/open.php` devuelve error:
+   - confirma que osTicket est? healthy
    - reinicia el frontend:
      ```powershell
      docker compose -f docker/compose.yaml --env-file .env up -d --force-recreate --no-deps frontend
      ```
 
-## 13. Resumen de evidencias a producir
+## 13. Kubernetes con Kind y Kustomize
+
+En el laboratorio local recomendamos **Kind**, no `kubeadm`.
+
+Los manifiestos declarativos estan en `infra/k8s/base` con overlay local en
+`infra/k8s/overlays/local`. No hay secretos versionados.
+
+```powershell
+# 0. Crear el cluster local con Kind
+kind create cluster --config infra/k8s/kind-config.yaml --name apf2-aspefo
+kubectl config use-context kind-apf2-aspefo
+kubectl get nodes
+
+# 1. Validar la definicion declarativa con salida compacta
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\validar-k8s-manifiestos.ps1
+
+# 2. Construir y cargar imagenes locales
+docker compose -f docker/compose.yaml --env-file .env build
+kind load docker-image apf2/backend-enao:2.0-apf2 apf2/aspefo-demo:2.0-apf2 --name apf2-aspefo
+
+# 3. Preparar secretos desde .env
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\configurar-k8s-secrets.ps1
+
+# 3. Aplicar el overlay local
+kubectl apply -k infra/k8s/overlays/local
+
+# 4. Verificar pods, servicios y PVC
+kubectl -n apf2-aspefo get pods,services,pvc
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verificar-k8s.ps1
+```
+
+El overlay local expone:
+
+| Componente | URL |
+|---|---|
+| Portal | http://localhost:30080 |
+| Mesa de ayuda | http://localhost:30081/open.php |
+| Grafana | http://localhost:30100 |
+
+Si reconstruyes el frontend antes de aplicar Kubernetes, ajusta tambien:
+
+```text
+.env
+VITE_HELPDESK_URL=http://localhost:30081/open.php
+```
+
+
+## 13.1 Prueba de carga en Kubernetes
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\prueba-carga-k8s.ps1 -TimeoutSec 300
+```
+
+
+## 13.2 Falla, recuperacion y persistencia en Kubernetes
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\prueba-resiliencia-k8s.ps1 -TimeoutSec 180
+```
+
+Estas pruebas eliminan un pod del backend y otro de la base de datos,
+verifican self-healing, RTO, backup/restore y persistencia en PVC. Si solo
+quieres el test de Kubernetes sin backup, agrega `-SkipBackup`.
+
+## 14. Resumen de evidencias a producir
 
 - E-08 RF-09 end-to-end
 - E-09 Observabilidad

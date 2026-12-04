@@ -19,7 +19,7 @@ bash scripts/verificar-rf.sh http://localhost:8080
 
 El script registra un postulante de prueba con documento y correo unicos
 en cada corrida, por lo que es seguro repetirla. La contrasena del
-administrador se lee de `ADMIN_PASSWORD` en el `.env` del repositorio; sin
+administrador se lee de `ENAO_ADMIN_BOOTSTRAP_PASSWORD` en el `.env` del repositorio; sin
 usar el valor por defecto del perfil de desarrollo (`admin123`).
 
 ## Las 28 comprobaciones verificadas
@@ -92,7 +92,7 @@ usar el valor por defecto del perfil de desarrollo (`admin123`).
 | Requisito | Valor |
 |---|---|
 | Backend corriendo en contenedores con el codigo de RF-03/04/08 | build del 24/10/2026 |
-| Usuario de personal disponible | `admin` creado por `AdminBootstrap` con `ADMIN_PASSWORD` en el `.env` |
+| Usuario de personal disponible | `admin` creado por `AdminBootstrap` con `ENAO_ADMIN_BOOTSTRAP_PASSWORD` en el `.env` |
 
 Defectos que encontro la corrida del 24/10/2026 (y su correccion):
 
@@ -100,7 +100,7 @@ Defectos que encontro la corrida del 24/10/2026 (y su correccion):
 |---|---|---|
 | 500 en la subida y en la descarga del comprobante | el almacenamiento de documentos estaba en `./data/documents` con UID 10001 y sin volumen | `docker/Dockerfile.backend` crea `/app/data/documents` con el UID y `docker/compose.yaml` monta el volumen `backend_data` |
 | 500 en el archivo de 11 MB | el tamano se validaba despues del tipo y de la extension | el tamano se comprueba antes de leer los bytes, con una excepcion propia con 413 |
-| Sin usuario de personal | el sembrado esta apagado en el despliegue | `AdminBootstrap` crea el administrador con `ADMIN_PASSWORD`, idempotente |
+| Sin usuario de personal | el sembrado esta apagado en el despliegue | `AdminBootstrap` crea el administrador con `ENAO_ADMIN_BOOTSTRAP_PASSWORD`, idempotente |
 | `unhealthy` del frontend aunque la SPA respondia | el healthcheck usaba `localhost`, que en Alpine resolvio a `::1` con nginx en IPv4 | healthcheck con `127.0.0.1` y un recurso propio `/health.txt` |
 | 24 pasos en cascada con un solo fallo | la prueba extraia los campos con python, que el Git Bash no tenia | script reescrito sin python, con los pasos dependientes marcados `[SALTADO]` |
 
@@ -115,4 +115,4 @@ y en `docs/plan-rf-pendientes.md`.
 - `docs/evidencias/E-04-contenedores.md` - el despliegue real con
   contenedores y las correcciones del 24/10/2026.
 - `config/ejemplos.env` - las variables de entorno que necesita el
-  despliegue, incluida `ADMIN_PASSWORD`.
+  despliegue, incluida `ENAO_ADMIN_BOOTSTRAP_PASSWORD`.

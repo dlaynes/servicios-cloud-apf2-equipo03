@@ -46,7 +46,7 @@ Los estados fueron reconciliados con E-07, el cierre funcional de RF-03, RF-04 y
 | RF-06 El administrador consulta, valida y actualiza inscripciones | Implementado | `/api/admin/**` y paneles administrativos | E-04 |
 | RF-07 El portal publica noticias, eventos y normas | Implementado | Paginas de React y Nginx | E-04 |
 | RF-08 Reportes por periodo, sede, institucion y estado | Implementado y verificado | `ReportRepository`, `ReportService`, `ReportController`, `ReportsPanel` | E-07 |
-| RF-09 Mesa de ayuda con tickets | Implementado localmente | Ruta directa `http://localhost:8081/login`, FreeScout con base y volumen propias, script `verificar-rf09.sh` | E-08 |
+| RF-09 Mesa de ayuda con tickets | Implementado localmente | Ruta directa `http://localhost:8081/open.php`, osTicket con base y volumen propias, script `verificar-rf09.sh` | E-08 |
 
 > RF-03, RF-04 y RF-08 pasaron 28 de 28 comprobaciones en `E-07`. Para RF-09 la infraestructura local esta definida, pero aun no se ha ejecutado el caso de negocio completo desde el portal.
 
@@ -60,9 +60,9 @@ Los estados fueron reconciliados con E-07, el cierre funcional de RF-03, RF-04 y
 | RNF-04 Seguridad: HTTPS, minimo privilegio, registro de eventos | Parcialmente implementado | Minimo privilegio y registro de eventos implementados. HTTPS quedara en el borde del despliegue real; el laboratorio actual mantiene HTTP local. |
 | RNF-05 Proteccion de datos: cifrado en transito y en reposo, acceso por roles | Parcialmente implementado | Control de acceso por roles y separacion de red implementados. El cifrado en transito y en reposo corresponde al despliegue real; el laboratorio declara esta limitacion. |
 | RNF-06 Continuidad: respaldos, RPO 1 h, RTO 4 h | Implementado localmente | Backup/restore, persistencia y RPO de 0 min tras restore verificados en E-11; rollback sigue documentado y puede ejecutarse. |
-| RNF-07 Monitoreo: metricas, logs y alarmas | Implementado localmente | Actuator/Prometheus/Grafana con reglas de alerta; falta corrida final de evidencia. |
+| RNF-07 Monitoreo: metricas, logs y alarmas | Implementado localmente | Actuator/Prometheus/Grafana con backend y `aspefo_client_errors_total`; reglas incluida `ClientErrorsHigh`; falta corrida final de evidencia. |
 | RNF-08 Usabilidad adaptable | Implementado | Layout responsivo del portal y formularios con validacion. |
-| RNF-09 Atencion y trazabilidad de tickets | Implementado localmente | FreeScout con base/volumen propio y ruta `http://localhost:8081/login`; falta corrida end-to-end. |
+| RNF-09 Atencion y trazabilidad de tickets | Implementado localmente | osTicket con base/volumen propio y ruta `http://localhost:8081/open.php`; falta corrida end-to-end. |
 
 ## 4. Trazabilidad de las correcciones tecnicas del hito
 

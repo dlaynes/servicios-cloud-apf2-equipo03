@@ -124,6 +124,7 @@ services:
       
       
       ENAO_SEED_ADMIN_PASSWORD: ${ENAO_SEED_ADMIN_PASSWORD}
+      ENAO_ADMIN_BOOTSTRAP_PASSWORD: ${ENAO_ADMIN_BOOTSTRAP_PASSWORD}
       ENAO_SEED_MAINTAINER_PASSWORD: ${ENAO_SEED_MAINTAINER_PASSWORD}
       ENAO_SEED_DEMO_PASSWORD: ${ENAO_SEED_DEMO_PASSWORD}
       # Monitoreo: expone /actuator/health y /actuator/prometheus al stack local.
@@ -156,7 +157,7 @@ services:
       dockerfile: docker/Dockerfile.frontend
       args:
         VITE_API_URL: /api
-        VITE_HELPDESK_URL: ${VITE_HELPDESK_URL:-http://localhost:8081/login}
+        VITE_HELPDESK_URL: ${VITE_HELPDESK_URL:-http://localhost:8081/open.php}
     image: apf2/aspefo-demo:2.0-apf2
     container_name: apf2-frontend
     restart: unless-stopped

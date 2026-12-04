@@ -18,7 +18,7 @@ COPY app/aspefo-demo/ ./
 
 # VITE_API_URL apunta al backend visto desde el navegador.
 ARG VITE_API_URL=/api
-ARG VITE_HELPDESK_URL=http://localhost:8081/login
+ARG VITE_HELPDESK_URL=http://localhost:8081/open.php
 
 
 ENV VITE_API_URL=$VITE_API_URL

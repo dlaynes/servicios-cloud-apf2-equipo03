@@ -1,8 +1,8 @@
 # E-09 - Monitoreo y observabilidad del Proyecto Final
 
-**Que demuestra:** metricas de disponibilidad, latencia, tasa de errores, CPU/memoria y alerta centralizada en la solucion final.
+**Que demuestra:** metricas de disponibilidad, latencia, errores 5xx, errores del navegador, CPU/memoria y alertas centralizadas en la solucion final.
 
-**Estado actual:** stack Prometheus/Grafana activo y dashboard accesible; falta captura formal del dashboard y de la regla.
+**Estado actual:** stack Prometheus/Grafana activo y dashboard accesible; telemetria del navegador implementada; falta captura formal del dashboard y de las reglas.
 
 ## Procedimiento
 
@@ -28,6 +28,9 @@ bash scripts/verificar-monitoring.sh http://localhost:8080 http://localhost:3000
 ```bash
 docker compose -f docker/compose-monitoring.yaml exec -T prometheus \
   wget -qO- http://localhost:9090/api/v1/query?query=up
+
+docker compose -f docker/compose-monitoring.yaml exec -T prometheus \
+  wget -qO- 'http://localhost:9090/api/v1/query?query=aspefo_client_errors_total'
 ```
 
 5. Probar una alerta controlada:
@@ -39,4 +42,8 @@ docker compose -f docker/compose-monitoring.yaml exec -T prometheus \
   wget -qO- http://localhost:9090/api/v1/query?query=up
 ```
 
-**Indicadores esperados:** disponibilidad, latencia p95, tasa de errores 5xx, CPU y memoria JVM. La regla de alerta debe dispararse con backend caido o con latencia/errores sobre el umbral.
+**Indicadores esperados:** disponibilidad, latencia p95, tasa de errores 5xx, errores del navegador, CPU y memoria JVM. Las reglas incluyen backend caido, latencia/errores 5xx sobre umbral, y mas de 10 errores de navegador en 5 minutos.
+
+**Limitaciones:** el endpoint `POST /api/client-logs` es publico y acepta solo lotes de hasta 20 eventos; los mensajes se recortan a 500 caracteres y no se persisten. En produccion se debe agregar cuota, autenticacion o firmado del evento antes de exposicion publica.
+
+**Diagnostico rapido:** si la prueba manual devuelve 403 en `POST /api/client-logs`, la imagen del backend todavia no incluye la nueva configuracion de seguridad; reconstruye `backend` y `frontend` antes de la corrida final.
