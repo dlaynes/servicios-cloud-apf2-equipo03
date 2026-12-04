@@ -1,8 +1,8 @@
-# E-08 - RF-09 Ticket extremo a extremo (FreeScout)
+# E-08 - RF-09 Ticket extremo a extremo (osTicket)
 
-**Que demuestra:** que la mesa de ayuda queda accesible en el borde dedicado `http://localhost:8081/login` y permite el ciclo completo de ticket.
+**Que demuestra:** que la mesa de ayuda queda accesible en el borde dedicado `http://localhost:8081/open.php` y permite el ciclo completo de ticket.
 
-**Estado actual:** infraestructura local lista en `http://localhost:8081/login`; falta evidencia end-to-end con FreeScout en Docker.
+**Estado actual:** osTicket esta desplegado en Docker y Kind. Rutas: Docker `http://localhost:8081/open.php`; Kind `http://localhost:30081/open.php`. Falta evidencia end-to-end.
 
 ## Procedimiento
 
@@ -23,16 +23,16 @@ docker compose -f docker/compose-helpdesk.yaml --env-file .env up -d
 3. Confirmar que la ruta directa responde:
 
 ```bash
-bash scripts/verificar-rf09.sh http://localhost:8081/login
+bash scripts/verificar-rf09.sh http://localhost:8081
 ```
 
-4. Abrir `http://localhost:8081/login`, crear un ticket de prueba y responderlo desde el rol de personal.
+4. Abrir `http://localhost:8081/open.php`, crear un ticket de prueba y responderlo desde el rol de personal.
 
 5. Reiniciar la base de datos de la mesa de ayuda y verificar que el ticket persiste:
 
 ```bash
 docker compose -f docker/compose-helpdesk.yaml restart helpdesk-db
-curl -fsS -o /dev/null -w `%{http_code}\n` http://localhost:8081/login
+curl -fsS -o /dev/null -w `%{http_code}\n` http://localhost:8081/open.php
 ```
 
 6. Registrar capturas de:

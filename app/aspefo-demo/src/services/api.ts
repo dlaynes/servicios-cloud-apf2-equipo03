@@ -17,6 +17,8 @@ import type {
   SummaryReport,
 } from '../types/enao';
 
+import { reportClientError } from '../lib/clientTelemetry';
+
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
 
 function getToken(): string | null {
@@ -35,10 +37,16 @@ async function http<T>(path: string, options: RequestInit = {}): Promise<T> {
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  const response = await fetch(url, {
-    ...options,
-    headers,
-  });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      ...options,
+      headers,
+    });
+  } catch (error) {
+    reportClientError('api_network_error', error, { route: path, source: 'fetch' });
+    throw error;
+  }
 
   if (!response.ok) {
     let message = `Error ${response.status}: ${response.statusText}`;
@@ -48,6 +56,7 @@ async function http<T>(path: string, options: RequestInit = {}): Promise<T> {
     } catch {
       // ignore
     }
+    reportClientError('api_http_error', new Error(message), { route: path, source: 'api' });
     throw new Error(message);
   }
 
@@ -94,18 +103,6 @@ export const adminApi = {
     }),
 };
 
-// ------------------------------------------------------- RF-03 / RF-04 / RF-08
-async function httpError(response: Response): Promise<never> {
-  let message = `Error ${response.status}: ${response.statusText}`;
-  try {
-    const body = await response.json();
-    if (body.message) message = body.message;
-  } catch {
-    // ignore
-  }
-  throw new Error(message);
-}
-
 /**
  * Envía un formulario multipart. El header Content-Type NO se define a mano:
  * el navegador lo fija con el boundary del formulario.
@@ -118,8 +115,20 @@ async function httpMultipart<T>(path: string, form: FormData, options: RequestIn
   const token = getToken();
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  const response = await fetch(url, { ...options, headers, body: form });
-  if (!response.ok) await httpError(response);
+  let response: Response;
+  try {
+    response = await fetch(url, { ...options, headers, body: form });
+  } catch (error) {
+    reportClientError('api_network_error', error, { route: path, source: 'multipart' });
+    throw error;
+  }
+
+  if (!response.ok) {
+    const error = new Error(`Error ${response.status}: ${response.statusText}`);
+    reportClientError('api_http_error', error, { route: path, source: 'multipart' });
+    throw error;
+  }
+
   const text = await response.text();
   if (!text) return undefined as T;
   return JSON.parse(text) as T;
@@ -146,8 +155,19 @@ async function downloadBlob(path: string, fallbackName = 'documento'): Promise<v
   const token = getToken();
   if (token) headers['Authorization'] = `Bearer ${token}`;
 
-  const response = await fetch(url, { headers });
-  if (!response.ok) await httpError(response);
+  let response: Response;
+  try {
+    response = await fetch(url, { headers });
+  } catch (error) {
+    reportClientError('api_network_error', error, { route: path, source: 'download' });
+    throw error;
+  }
+
+  if (!response.ok) {
+    const error = new Error(`Error ${response.status}: ${response.statusText}`);
+    reportClientError('api_http_error', error, { route: path, source: 'download' });
+    throw error;
+  }
 
   const blob = await response.blob();
   const name = fileNameFromDisposition(response.headers.get('content-disposition')) || fallbackName;

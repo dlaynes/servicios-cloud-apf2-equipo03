@@ -14,7 +14,7 @@ mesa de ayuda, sobre una red segmentada y una base de datos persistente.
 
 | ID | Componente | Tecnologia | Responsabilidad | Estado |
 |---|---|---|---|---|
-| C-01 | `frontend` | React 19 + Vite 6 + Nginx 1.27 | Sirve la SPA y aplica el proxy inverso `/api` del portal; FreeScout queda como borde dedicado en el puerto 8081 | IMPLEMENTADO |
+| C-01 | `frontend` | React 19 + Vite 6 + Nginx 1.27 | Sirve la SPA y aplica el proxy inverso `/api` del portal; osTicket queda como borde dedicado en el puerto 8081 | IMPLEMENTADO |
 | C-02 | `backend` | Spring Boot 3.3.0 + Java 21 | API REST del modulo ENAO: autenticacion JWT, postulacion, validacion, resultados | IMPLEMENTADO |
 | C-03 | `db` | MySQL 8.0 | Persistencia de postulantes, resultados y usuarios administrativos | IMPLEMENTADO |
 | C-04 | `apf2_public` | Red bridge 172.28.10.0/24 | Frontera de la solucion | IMPLEMENTADO |
@@ -22,7 +22,8 @@ mesa de ayuda, sobre una red segmentada y una base de datos persistente.
 | C-06 | Volumen `apf2_db_data` | Volumen Docker | Persistencia de los datos de MySQL entre reinicios | IMPLEMENTADO |
 | C-07 | VPC de AWS | Terraform (`infra/cloud/`) | Destino de despliegue en nube | SIMULADO |
 | C-08 | Volumen `apf2_backend_data` | Volumen Docker | Persistencia de documentos y comprobantes en `/app/data` | IMPLEMENTADO |
-| C-09 | Mesa de ayuda | FreeScout + MySQL en `compose-helpdesk.yaml` | Tickets de soporte con base y volumen dedicadas en `http://localhost:8081/login` | IMPLEMENTADO LOCALMENTE |
+| C-09 | Mesa de ayuda | osTicket + MySQL en `compose-helpdesk.yaml` | Tickets de soporte con base y volumen dedicadas en `http://localhost:8081/open.php` | IMPLEMENTADO LOCALMENTE |
+| C-10 | Orquestadores | Docker Compose + Kubernetes/Kustomize (`infra/k8s/`) | Ejecucion local reproducible y declaracion del mismo stack en pods, servicios, PVC, probes y NetworkPolicies | IMPLEMENTADO EN KIND |
 
 ## 3. Flujo de una peticion
 
@@ -47,6 +48,10 @@ mesa de ayuda, sobre una red segmentada y una base de datos persistente.
    un pool HikariCP. Los datos transaccionales se escriben en el volumen
    `apf2_db_data`; los documentos y comprobantes en `apf2_backend_data`.
 7. La respuesta viaja de vuelta por el proxy inverso hasta el navegador.
+8. Si el navegador detecta un error de JavaScript, recurso, React o una
+   falla HTTP, el portal envia un evento tecnico recortado a
+   `POST /api/client-logs`. El backend lo registra y lo expone como
+   `aspefo_client_errors_total` en `/actuator/prometheus`.
 
 ## 4. Decisiones tecnicas y su justificacion
 

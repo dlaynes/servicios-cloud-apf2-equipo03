@@ -277,9 +277,9 @@ por variable de entorno.
 
 | Variable | Uso |
 |---|---|
-| `ADMIN_PASSWORD` | Contrasena del administrador (obligatoria para crearlo) |
+| `ENAO_ADMIN_BOOTSTRAP_PASSWORD` | Contrasena del administrador (obligatoria para crearlo) |
 | `ADMIN_USERNAME` | Nombre de usuario, por defecto `admin` |
-| ADMIN_PASSWORD | Permite apagarlo en un entorno que ya tiene usuarios |
+| ENAO_ADMIN_BOOTSTRAP_PASSWORD | Permite apagarlo en un entorno que ya tiene usuarios |
 
 Si la contrasena no llega, el backend registra un aviso en el log al arrancar
 y el resto del despliegue queda igual; para usar la revision y los reportes
@@ -329,7 +329,7 @@ Con el sembrado apagado (sembrado por tablas vacias) no habia usuario `admin`,
 asi que la revision de documentos y los reportes de RF-08 quedaban sin token y
 el comprobante no se podia emitir (el estado de la inscripcion seguia en
 `PENDING`). `AdminBootstrap` crea al administrador en el primer arranque si
-llega `ADMIN_PASSWORD` por variable de entorno, de forma idempotente e
+llega `ENAO_ADMIN_BOOTSTRAP_PASSWORD` por variable de entorno, de forma idempotente e
 independiente del seeder; si la contrasena no llega, el backend avisa en el log
 y el despliegue no se rompe.
 

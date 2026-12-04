@@ -4,7 +4,7 @@
 indicadores de rendimiento conviene vigilar y que criterio inicial
 justificaria escalar o ajustar recursos.
 
-**Estado:** PARCIALMENTE IMPLEMENTADO. Las metricas, el panel centralizado y las reglas de alerta estan implementados localmente en E-09. Falta la corrida final y la captura de evidencia.
+**Estado:** IMPLEMENTADO LOCALMENTE; pendiente la corrida final de capturas. E-09 contiene el stack Prometheus/Grafana, el panel centralizado, las reglas y la telemetria de errores del navegador.
 
 ## 1. Mecanismos de observacion implementados
 
@@ -68,6 +68,7 @@ docker stats --no-stream
 | Tasa de errores 5xx | `docker compose logs backend \| grep -c ERROR` | Por medir en el laboratorio | Mayor del 1 % en 5 minutos | Revisar logs del backend y de la base de datos |
 | Logs de error de MySQL | `docker compose logs db` | Sin errores en el arranque verificado | Cualquier error de conexion | Revisar la conectividad y el pool de HikariCP |
 | Tamano del volumen | `docker system df -v` | Por medir | Crecimiento no previsto | Revisar la politica de retencion y los respaldos |
+| Errores del navegador | `aspefo_client_errors_total` en Prometheus | Por medir en E-09 | Mas de 10 errores en 5 min | Revisar consola, red y logs `backend` |
 
 ## 5. Criterio inicial de escalado
 
@@ -106,6 +107,9 @@ criterios principales de la rubrica.
 ## Archivos relacionados
 
 - `docker/compose.yaml` (healthchecks y `x-logging`)
+- `docker/monitoring/prometheus.yml`, `rules.yml` y `grafana-dashboard.json`
 - `app/backend-enao-ti/src/main/java/com/grupo4/enao/controller/HealthController.java`
-- `scripts/verificar-salud.sh`
+- `app/backend-enao-ti/src/main/java/com/grupo4/enao/observability/ClientTelemetryController.java`
+- `app/aspefo-demo/src/lib/clientTelemetry.ts`
+- `scripts/verificar-salud.sh` y `scripts/verificar-monitoring.sh`
 - `docs/pendientes-proyecto-final.md`

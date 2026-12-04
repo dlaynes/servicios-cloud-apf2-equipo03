@@ -16,9 +16,9 @@ networks:
 
 volumes:
   helpdesk_db_data:
-    name: apf2_helpdesk_db_data
+    name: apf2_osticket_db_data
   helpdesk_data:
-    name: apf2_helpdesk_data
+    name: apf2_osticket_data
 
 services:
 
@@ -30,10 +30,10 @@ services:
     logging: *default-logging
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
     environment:
-      MYSQL_DATABASE: freescout
-      MYSQL_USER: freescout
-      MYSQL_PASSWORD: ${FREESCOUT_DB_PASSWORD:?FREESCOUT_DB_PASSWORD es obligatorio}
-      MYSQL_ROOT_PASSWORD: ${FREESCOUT_DB_ROOT_PASSWORD:?FREESCOUT_DB_ROOT_PASSWORD es obligatorio}
+      MYSQL_DATABASE: ${OSTICKET_DB_NAME:-osticket}
+      MYSQL_USER: ${OSTICKET_DB_USER:-osticket}
+      MYSQL_PASSWORD: ${OSTICKET_DB_PASSWORD:?OSTICKET_DB_PASSWORD es obligatorio}
+      MYSQL_ROOT_PASSWORD: ${OSTICKET_DB_ROOT_PASSWORD:?OSTICKET_DB_ROOT_PASSWORD es obligatorio}
     volumes:
       - helpdesk_db_data:/var/lib/mysql
     networks:
@@ -46,9 +46,9 @@ services:
       start_period: 40s
     # Sin 'ports:': la base de datos de la mesa de ayuda no se publica al host.
 
-  # ------------------------------------ Aplicacion FreeScout
+  # ------------------------------------ Aplicacion osTicket
   helpdesk:
-    image: nfrastack/freescout:latest
+    image: restovuds/osticket:${OSTICKET_IMAGE_TAG:-1.18.4-php8.4.27}
     container_name: apf2-helpdesk
     restart: unless-stopped
     logging: *default-logging
@@ -56,56 +56,47 @@ services:
       helpdesk-db:
         condition: service_healthy
     environment:
-      # --- Configuracion de la imagen FreeScout ---
-      # La imagen exige APP_URL. Se configura tambien el proxy para que
-      # deteccion de cliente y HTTPS detras de Nginx funcione bien.
-      SETUP_TYPE: AUTO
-      APP_TRUSTED_PROXIES: "**"
-      APP_URL: ${FREESCOUT_APP_URL:-http://localhost:8081}
-      DB_TYPE: mysql
-      # --- Base de datos propia de la mesa de ayuda ---
+      # --- Conexion a la base de datos; activa la instalacion automatica ---
       DB_HOST: helpdesk-db
       DB_PORT: "3306"
-      DB_NAME: freescout
-      DB_USER: freescout
-      DB_PASS: ${FREESCOUT_DB_PASSWORD:?FREESCOUT_DB_PASSWORD es obligatorio}
-      # --- Administrador inicial (se crea solo en base de datos vacia) ---
-      ADMIN_EMAIL: ${FREESCOUT_ADMIN_EMAIL:?FREESCOUT_ADMIN_EMAIL es obligatoria}
-      ADMIN_FIRST_NAME: Administrador
-      ADMIN_LAST_NAME: ASPEFO
-      ADMIN_PASS: ${FREESCOUT_ADMIN_PASSWORD:?FREESCOUT_ADMIN_PASSWORD es obligatoria}
-      # --- Correo para el envio y la recepcion de tickets ---
-      FREESCOUT_MAIL_HOST: ${FREESCOUT_MAIL_HOST:-}
-      # --- Identidad publica y localizacion ---
-      FREESCOUT_APP_TIMEZONE: ${FREESCOUT_TIMEZONE:-America/Lima}
-      FREESCOUT_APP_LOCALE: ${FREESCOUT_LOCALE:-es}
-      # --- Correo para el envio y la recepcion de tickets ---
-      FREESCOUT_MAIL_PORT: ${FREESCOUT_MAIL_PORT:-587}
-      FREESCOUT_MAIL_USERNAME: ${FREESCOUT_MAIL_USERNAME:-}
-      FREESCOUT_MAIL_PASSWORD: ${FREESCOUT_MAIL_PASSWORD:-}
-      FREESCOUT_MAIL_ENCRYPTION: ${FREESCOUT_MAIL_ENCRYPTION:-tls}
-      FREESCOUT_MAIL_FROM: ${FREESCOUT_MAIL_FROM:-}
-      # --- Recursos ---
-      PHP_MEMORY_LIMIT: 512M
-      PHP_UPLOAD_LIMIT: "${FREESCOUT_MAX_UPLOAD_MB:-10}M"
-      TZ: ${FREESCOUT_TIMEZONE:-America/Lima}
-      # Variables de configuracion con prefijo FREESCOUT_ son escritas por la
-      # imagen en su .env. Las variables de admin y base de datos quedan
-      # sin prefijo porque la imagen las trata de forma especial.
+      DB_NAME: ${OSTICKET_DB_NAME:-osticket}
+      DB_USER: ${OSTICKET_DB_USER:-osticket}
+      DB_PASS: ${OSTICKET_DB_PASSWORD:?OSTICKET_DB_PASSWORD es obligatorio}
+      # --- Instalacion inicial; INSTALL_SECRET nunca debe cambiar ---
+      INSTALL_SECRET: ${OSTICKET_INSTALL_SECRET:?OSTICKET_INSTALL_SECRET es obligatorio}
+      INSTALL_URL: ${OSTICKET_APP_URL:-http://localhost:8081/}
+      INSTALL_NAME: ASPEFO Mesa de Ayuda
+      INSTALL_EMAIL: ${OSTICKET_INSTALL_EMAIL:?OSTICKET_INSTALL_EMAIL es obligatoria y debe ser distinta a ADMIN_EMAIL}
+      # --- Administrador inicial; la imagen no acepta el usuario admin ---
+      ADMIN_FIRSTNAME: Administrador
+      ADMIN_LASTNAME: ASPEFO
+      ADMIN_EMAIL: ${OSTICKET_ADMIN_EMAIL:?OSTICKET_ADMIN_EMAIL es obligatoria}
+      ADMIN_USER: ${OSTICKET_ADMIN_USER:-ostadmin}
+      ADMIN_PASS: ${OSTICKET_ADMIN_PASS:?OSTICKET_ADMIN_PASS es obligatoria}
+      # --- Localizacion y correo ---
+      TIMEZONE: ${OSTICKET_TIMEZONE:-America/Lima}
+      TZ: ${OSTICKET_TIMEZONE:-America/Lima}
+      CRON_INTERVAL: "5"
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_TLS: ${SMTP_TLS:-1}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
     volumes:
-      - helpdesk_data:/data
+      - helpdesk_data:/var/log/osticket
+      - ./osticket/uploads.ini:/usr/local/etc/php/conf.d/zz-aspefo-uploads.ini:ro
     networks:
       - apf2_public
       - apf2_private
     healthcheck:
       # 127.0.0.1 y no localhost: el mismo criterio del frontend.
-      # La primera corrida de FreeScout puede tardar 2-5 minutos en completar
-      # migraciones y el arranque inicial. Por eso se da mas tolerancia.
-      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1/login || exit 1"]
-      interval: 20s
+      # /open.php es el formulario publico de creacion de tickets.
+      test: ["CMD-SHELL", "php -r 'exit(@file_get_contents(\"http://127.0.0.1/open.php\") === false ? 1 : 0);' || exit 1"]
+      interval: 15s
       timeout: 10s
-      retries: 60
-      start_period: 900s
+      retries: 20
+      start_period: 300s
     # Unicamente el host publico del helpdesk queda publicado en el host.
     ports:
-      - 8081:80
+      - "${OSTICKET_PORT:-8081}:80"

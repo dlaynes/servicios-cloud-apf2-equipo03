@@ -84,6 +84,21 @@ else
   falla "Frontend proxiea salud del backend en $BASE/api/health" "codigo HTTP $frontend_code"
 fi
 
+# 2.3 Telemetria del navegador: se envia un evento de prueba tecnica antes
+# de consultar Prometheus, para asegurar la existencia del contador.
+probe_code=000
+if command -v curl >/dev/null 2>&1; then
+  probe_code=$(curl -sS --max-time 5 -o /dev/null -w '%{http_code}' \
+    -H 'Content-Type: application/json' \
+    -d '{"events":[{"level":"warning","type":"javascript_error","message":"prueba observabilidad"}]}' \
+    "$BASE/api/client-logs" 2>/dev/null)
+fi
+if [ "$probe_code" = "202" ]; then
+  ok "Endpoint de telemetria del navegador acepta eventos (POST 202)"
+else
+  falla "Endpoint de telemetria del navegador acepta eventos" "codigo POST $probe_code; revise SecurityConfig y logs del backend"
+fi
+
 if echo "$main_running" | grep -qx 'backend'; then
   metricas=$(docker compose -f docker/compose.yaml --env-file "$ENV_FILE" exec -T backend \
     wget -qO- http://localhost:8080/actuator/prometheus 2>/dev/null || true)
@@ -96,6 +111,11 @@ if echo "$main_running" | grep -qx 'backend'; then
     ok "Metricas JVM disponibles en /actuator/prometheus"
   else
     falla "Metricas JVM disponibles" "el backend no expone jvm_memory_used_bytes"
+  fi
+  if echo "$metricas" | grep -q 'aspefo_client_errors_total'; then
+    ok "Metricas de errores del navegador disponibles"
+  elif [ "$probe_code" = "202" ]; then
+    falla "Metricas de errores del navegador" "no se encontro aspefo_client_errors_total"
   fi
 fi
 
@@ -134,7 +154,7 @@ if echo "$monitor_running" | grep -qx 'prometheus'; then
 
   reglas=$(docker compose -f docker/compose-monitoring.yaml --env-file "$ENV_FILE" exec -T prometheus \
     wget -qO- http://127.0.0.1:9090/api/v1/rules 2>/dev/null || true)
-  for regla in BackendUnavailable HttpLatencyP95High Http5xxRateHigh; do
+  for regla in BackendUnavailable HttpLatencyP95High Http5xxRateHigh ClientErrorsHigh; do
     if echo "$reglas" | grep -q "$regla"; then
       ok "Regla cargada en Prometheus: $regla"
     else
@@ -154,6 +174,12 @@ for archivo in docker/monitoring/prometheus.yml docker/monitoring/rules.yml \
     falla "Archivo de provisionamiento presente: $archivo" "no existe"
   fi
 done
+
+if grep -q 'aspefo_client_errors_total' docker/monitoring/grafana-dashboard.json; then
+  ok "Panel de errores del navegador presente en Grafana"
+else
+  falla "Panel de errores del navegador presente en Grafana" "revise docker/monitoring/grafana-dashboard.json"
+fi
 
 echo
 if [ $FALLOS -eq 0 ]; then

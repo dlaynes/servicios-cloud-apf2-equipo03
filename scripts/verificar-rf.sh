@@ -11,31 +11,31 @@
 # Uso:
 #   bash scripts/verificar-rf.sh [URL_BASE]
 #
-# La contrasena del administrador se lee de ADMIN_PASSWORD (es la que
-# configura el bootstrap del backend); sin ella se usa 'admin123', el
-# valor del perfil de desarrollo.
-#
 # Cada corrida crea un postulante de prueba con documento y correo
-# unicos, de modo que es seguro repetirla. Los pasos que dependen de un
-# token que no llego se marcan [SALTADO] con su contador propio en el
-# resumen, en lugar de acumular fallos en cascada.
+# unicos, de modo que es seguro repetirla. El login del administrador
+# prueba ENAO_SEED_ADMIN_PASSWORD y, si no funciona, usa
+# ENAO_ADMIN_BOOTSTRAP_PASSWORD.
 # =====================================================================
 set -uo pipefail
 
 BASE="${1:-http://localhost:8080}"
-# La contrasena del administrador vive en el .env del repositorio y solo la
-# consume Compose: si no esta en el entorno, se lee del archivo para que la
-# prueba no dependa de variables exportadas a mano en la sesion.
+# Se leen las dos contrasenas posibles desde .env o del entorno.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 ENV_CANDIDATOS="$SCRIPT_DIR/../.env $SCRIPT_DIR/.env ./../.env ./.env"
 for candidato in $ENV_CANDIDATOS; do
-  if [ -z "${ADMIN_PASSWORD:-}" ] && [ -f "$candidato" ]; then
-    ADMIN_PASSWORD="$(sed -n 's/^[[:space:]]*ADMIN_PASSWORD[[:space:]]*=[[:space:]]*\(.*\)[[:space:]]*/\1/p' "$candidato" | head -n1)"
+  if [ -z "${ENAO_SEED_ADMIN_PASSWORD:-}" ] && [ -f "$candidato" ]; then
+    ENAO_SEED_ADMIN_PASSWORD="$(sed -n 's/^[[:space:]]*ENAO_SEED_ADMIN_PASSWORD[[:space:]]*=[[:space:]]*\(.*\)[[:space:]]*/\1/p' "$candidato" | sed -e 's/\r$//' | tr -d '\r' | head -n1)"
     break
   fi
 done
-ADMIN_PASS="${ADMIN_PASSWORD:-admin123}"
+ADMIN_PASS="${ENAO_SEED_ADMIN_PASSWORD:-admin2026}"
 OKS=0
+for candidato in $ENV_CANDIDATOS; do
+  if [ -z "${ENAO_ADMIN_BOOTSTRAP_PASSWORD:-}" ] && [ -f "$candidato" ]; then
+    ENAO_ADMIN_BOOTSTRAP_PASSWORD="$(sed -n 's/^[[:space:]]*ENAO_ADMIN_BOOTSTRAP_PASSWORD[[:space:]]*=[[:space:]]*\(.*\)[[:space:]]*/\1/p' "$candidato" | sed -e 's/\r$//' | tr -d '\r' | head -n1)"
+    break
+  fi
+done
 FALLOS=0
 SALTADOS=0
 TMP="$(mktemp -d)"
@@ -61,6 +61,20 @@ result() {
 saltar() {
   echo "[SALTADO] $1 (depende del paso anterior)"
   SALTADOS=$((SALTADOS + 1))
+}
+
+# ---------------- construccion segura de JSON din?mico ----------------
+# Escapa cadenas para JSON sin depender de jq ni python.
+json_str() {
+  awk 'BEGIN{ORS=""}
+  {
+    gsub(/\\/,"\\\\")
+    gsub(/"/,"\\\"")
+    gsub(/\t/,"\\t")
+    gsub(/\r/,"\\r")
+    gsub(/\n/,"\\n")
+    printf "%s", $0
+  }'
 }
 
 # ---------------- extraccion de los campos del JSON, se lee por stdin ----------------
@@ -98,7 +112,7 @@ ADMIN_ESTADO=$(echo "$SALUD" | str_field adminAccount)
 echo "   database=$ADMIN_ESTADO"
 if [ -n "$ADMIN_ESTADO" ] && [ "$ADMIN_ESTADO" != "CONFIGURED" ]; then
   echo "   AVISO: no hay usuario de personal (adminAccount=$ADMIN_ESTADO)."
-  echo "          Con ADMIN_PASSWORD en el .env, el backend crea al admin"
+  echo "          Con ENAO_SEED_ADMIN_PASSWORD en el .env, el backend crea al admin"
   echo "          admin en el primer arranque; sin esa variable los pasos"
   echo "          de revision y de reportes quedan sin token."
 fi
@@ -108,9 +122,13 @@ STAMP="$(date +%s)$RANDOM"
 DOC="RF$STAMP"
 EMAIL="postulante$STAMP@prueba.ejemplo"
 echo "1) Registro publico de un postulante de prueba ($DOC)"
-REGISTER=$(curl -sS -X POST "$BASE/api/applicants" \
-    -H "Content-Type: application/json" \
-    -d "{\"fullName\":\"Postulante de Prueba $STAMP\",\"docType\":\"DNI\",\"docNumber\":\"$DOC\",\"email\":\"$EMAIL\",\"password\":\"prueba123\",\"organization\":\"MINSA\",\"bank\":\"BCP\",\"receiptCode\":\"REC-$STAMP\",\"period\":\"2026-II\",\"campus\":\"Lima\"}" 2>&1)
+FULL_NAME_JSON=$(printf '%s' "Postulante de Prueba $STAMP" | json_str)
+DOC_JSON=$(printf '%s' "$DOC" | json_str)
+EMAIL_JSON=$(printf '%s' "$EMAIL" | json_str)
+RECEIPT_CODE_JSON=$(printf '%s' "REC-$STAMP" | json_str)
+REGISTER_BODY="{\"fullName\":\"$FULL_NAME_JSON\",\"docType\":\"DNI\",\"docNumber\":\"$DOC_JSON\",\"email\":\"$EMAIL_JSON\",\"password\":\"prueba123\",\"organization\":\"MINSA\",\"bank\":\"BCP\",\"receiptCode\":\"$RECEIPT_CODE_JSON\",\"period\":\"2026-II\",\"campus\":\"Lima\"}"
+curl -sS -X POST "$BASE/api/applicants" -H "Content-Type: application/json" -d "$REGISTER_BODY" > "$TMP/register.json" 2>&1
+REGISTER=$(cat "$TMP/register.json")
 APPLICANT_ID=$(echo "$REGISTER" | num_field id)
 if [ -n "$APPLICANT_ID" ]; then
   result "1. Registro publico del postulante (id $APPLICANT_ID)" "creado" "creado"
@@ -124,9 +142,10 @@ fi
 
 # ---------------------------------------------------------------- 2. login del postulante
 echo "2) Login del postulante"
+DOC_JSON=$(printf '%s' "$DOC" | json_str)
+LOGIN_BODY="{\"docNumber\":\"$DOC_JSON\",\"password\":\"prueba123\"}"
 LOGIN=$(curl -sS -X POST "$BASE/api/auth/login" \
-    -H "Content-Type: application/json" \
-    -d "{\"docNumber\":\"$DOC\",\"password\":\"prueba123\"}" 2>&1)
+    -H "Content-Type: application/json" -d "$LOGIN_BODY" 2>&1)
 TOKEN_APPL=$(echo "$LOGIN" | str_field token)
 AUTH_APPL="Authorization: Bearer $TOKEN_APPL"
 if [ -n "$TOKEN_APPL" ]; then
@@ -210,20 +229,31 @@ fi
 
 # ---------------------------------------------------------------- 10. login del administrador
 echo "10) Login del administrador ($ADMIN_PASS)"
+ADMIN_PASS_JSON=$(printf '%s' "$ADMIN_PASS" | json_str)
+LOGIN_ADMIN_BODY="{\"docNumber\":\"admin\",\"password\":\"$ADMIN_PASS_JSON\"}"
 LOGIN_ADMIN=$(curl -sS -X POST "$BASE/api/auth/login" \
-    -H "Content-Type: application/json" \
-    -d "{\"docNumber\":\"admin\",\"password\":\"$ADMIN_PASS\"}" 2>&1)
+    -H "Content-Type: application/json" -d "$LOGIN_ADMIN_BODY" 2>&1)
 ADMIN_TOKEN=$(echo "$LOGIN_ADMIN" | str_field token)
+if [ -z "$ADMIN_TOKEN" ] && [ -n "${ENAO_ADMIN_BOOTSTRAP_PASSWORD:-}" ] \
+   && [ "$ENAO_ADMIN_BOOTSTRAP_PASSWORD" != "$ADMIN_PASS" ]; then
+  echo "   intento con ENAO_ADMIN_BOOTSTRAP_PASSWORD..."
+  ADMIN_PASS="$ENAO_ADMIN_BOOTSTRAP_PASSWORD"
+  echo "10) Login del administrador con ENAO_ADMIN_BOOTSTRAP_PASSWORD"
+  ADMIN_PASS_JSON=$(printf '%s' "$ADMIN_PASS" | json_str)
+  LOGIN_ADMIN_BODY="{\"docNumber\":\"admin\",\"password\":\"$ADMIN_PASS_JSON\"}"
+  LOGIN_ADMIN=$(curl -sS -X POST "$BASE/api/auth/login" \
+      -H "Content-Type: application/json" -d "$LOGIN_ADMIN_BODY" 2>&1)
+  ADMIN_TOKEN=$(echo "$LOGIN_ADMIN" | str_field token)
+fi
 AUTH_ADMIN="Authorization: Bearer $ADMIN_TOKEN"
 if [ -n "$ADMIN_TOKEN" ]; then
   result "10. Login del administrador (JWT)" "token recibido" "token recibido"
 else
   result "10. Login del administrador (JWT)" "sin token" "token recibido"
   echo "   respuesta: $LOGIN_ADMIN"
-  echo "   el bootstrap del backend crea al admin en el primer arranque con la"
-  echo "   contrasena de ADMIN_PASSWORD; el perfil de desarrollo usa admin123."
+  echo "   Se intento con ENAO_SEED_ADMIN_PASSWORD y, si estaba definida, con"
+  echo "   ENAO_ADMIN_BOOTSTRAP_PASSWORD."
 fi
-
 if [ -z "$ADMIN_TOKEN" ]; then
   for paso in "11. Cambio de estado del postulante" "12. revision del documento" \
               "12a. Estado del documento tras la revision" "13. Emision del comprobante" \

@@ -2,7 +2,7 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import { Menu, X, Landmark } from 'lucide-react';
 
-const HELPDESK_URL = import.meta.env.VITE_HELPDESK_URL || 'http://localhost:8081/login';
+const HELPDESK_URL = import.meta.env.VITE_HELPDESK_URL || 'http://localhost:8081/open.php';
 import { motion, AnimatePresence } from 'motion/react';
 
 export default function Header() {

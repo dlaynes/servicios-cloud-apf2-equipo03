@@ -12,7 +12,7 @@ y base de la mesa de ayuda RF-09.
 | Curso | Servicios Cloud (100000S91T) - Semana 16 - PF |
 | Docente | Rodriguez Vilcarromero, Carlos Daniel |
 | Seccion | 42880 |
-| Integrantes | Laynes Gonzales, Donato Cassel (U23201439); Puma Polo, Paolo Ricardo (U21300760); Quispe Rodriguez, Marita Lizet (U23209774) |
+| Integrantes | Figueroa Quispe, Marlon Dayer; Laynes Gonzales, Donato Cassel (U23201439); Puma Polo, Paolo Ricardo (U21300760); Quispe Rodriguez, Marita Lizet (U23209774) |
 | Repositorio | https://github.com/dlaynes/servicios-cloud-apf2-equipo04 |
 
 ## 1. Que contiene este repositorio
@@ -27,11 +27,12 @@ y base de la mesa de ayuda RF-09.
 |   |-- Dockerfile.frontend   Build multi-stage del frontend
 |   |-- nginx-frontend.conf   SPA + proxy inverso hacia la API (mesa de ayuda en puerto 8081)
 |   |-- compose.yaml          Orquestacion del portal, el backend y la base de datos
-|   `-- compose-helpdesk.yaml Orquestacion de la mesa de ayuda (RF-09, FreeScout)
+|   `-- compose-helpdesk.yaml Orquestacion de la mesa de ayuda (RF-09, osTicket)
 |-- infra/
 |   |-- cloud/                Manifiestos Terraform de la VPC de destino
 |   |   |-- vpc.tf
 |   |   `-- security-groups.tf
+|   |-- k8s/                   Manifiestos declarativos Kubernetes/Kustomize
 |   `-- network/README.md     Equivalencia Docker <-> AWS
 |-- config/ejemplos.env       Variables de ejemplo, sin secretos
 |-- docs/                     Documentacion tecnica, evidencias y guias
@@ -69,12 +70,13 @@ necesidad de revisar repositorios separados.
 |---|---|---|
 | Docker Engine | 24 o superior | Ejecucion de los contenedores |
 | Docker Compose | v2 o superior (incluido en Docker Desktop) | Orquestacion multi-contenedor |
+| Kubernetes | kubectl 1.28+ y Kind o Docker Kubernetes habilitado | Orquestacion y despliegue con Kustomize |
 | Git | 2.30 o superior | Clonado del repositorio |
 | Java | 21 (JDK) | Solo para ejecutar el backend fuera de Docker |
 | Maven | 3.9 o superior | Solo para compilar el backend fuera de Docker |
 | Node.js | 22 (LTS) | Solo para el desarrollo del frontend |
 
-Para la sustentacion basta con Docker Desktop; Java, Maven y Node solo
+Para la sustentacion basta con Docker Desktop + Kind; Java, Maven y Node solo
 son necesarios para trabajar sobre el codigo sin contenedores.
 
 ## 4. Configuracion
@@ -94,6 +96,23 @@ cp config/ejemplos.env .env
 | `JWT_SECRET` | Si | Secreto de firma de los tokens JWT (HS256). Minimo 32 bytes. |
 | `CORS_ALLOWED_ORIGINS` | No | Origenes permitidos, separados por coma. Por defecto `http://localhost:8080`. |
 
+### Mesa de ayuda (osTicket)
+
+Estas variables aplica solo al compose `docker/compose-helpdesk.yaml`:
+
+| Variable | Obligatoria | Descripcion |
+|---|---|---|
+| `OSTICKET_PORT` | No | Puerto publico de osTicket. Por defecto `8081`. |
+| `OSTICKET_IMAGE_TAG` | No | Etiqueta de imagen. Por defecto `1.18.4-php8.4.27`. |
+| `OSTICKET_DB_PASSWORD` | Si | Contrasena del usuario de la base dedicada. |
+| `OSTICKET_DB_ROOT_PASSWORD` | Si | Contrasena root de la base dedicada. |
+| `OSTICKET_INSTALL_SECRET` | Si | Sal de instalacion; generela una vez y mantengala estable. |
+| `OSTICKET_INSTALL_EMAIL` | Si | Correo de la mesa de ayuda, distinto al administrador. |
+| `OSTICKET_ADMIN_EMAIL` | Si | Correo del administrador inicial. |
+| `OSTICKET_ADMIN_USER` | No | Usuario del administrador inicial. `ostadmin` por defecto, porque `admin` esta reservado. |
+| `OSTICKET_ADMIN_PASS` | Si | Contrasena del administrador inicial. |
+| `OSTICKET_APP_URL` | No | URL publica con `/` final. Por defecto `http://localhost:8081/`. |
+
 
 
 ### Sembrado de datos y usuario del personal
@@ -103,7 +122,7 @@ El backend ya no depende de un switch en el entorno:
 vacias. Si la tabla tiene datos, omite la insercion. Si esta vacia y llegan
 las contrasenas, crea los usuarios iniciales y el postulante de ejemplo
 Si las contrasenas van vacias, `AdminBootstrap` puede crear al administrador
-la primera vez con `ADMIN_PASSWORD`.
+la primera vez con `ENAO_ADMIN_BOOTSTRAP_PASSWORD`.
 
 Como indicador de estado, `/api/health` devuelve tambien `adminAccount`:
 
@@ -112,7 +131,7 @@ Como indicador de estado, `/api/health` devuelve tambien `adminAccount`:
 ```
 
 `CONFIGURED` significa que hay un usuario de personal; `MISSING`, que no, y que
-definir `ADMIN_PASSWORD` es lo que hace falta. Ese valor es un metadato tecnico, no un dato de negocio, y no expone
+definir `ENAO_ADMIN_BOOTSTRAP_PASSWORD` es lo que hace falta. Se usan variables separadas por proposito y no exponen
 credenciales.
 
 ### Sembrado por tablas vacias
@@ -162,7 +181,71 @@ El orden de arranque esta controlado por comprobaciones de salud:
 la base de datos debe estar sana antes de que arranque el backend, y el
 backend debe estar sano antes de que arranque el frontend.
 
-### 5.2 Sin Docker (desarrollo)
+### 5.2 Con Kubernetes y Kind (Kustomize)
+
+Los manifiestos declarativos estan en `infra/k8s/base` (namespace, redes,
+volumenes, servicios, healthchecks, monitoreo y helpdesk) y `infra/k8s/overlays/local`
+(NodePorts para el laboratorio). No hay secretos versionados.
+
+1. Crear el cluster local con Kind:
+
+```powershell
+kind create cluster --config infra/k8s/kind-config.yaml --name apf2-aspefo
+kubectl config use-context kind-apf2-aspefo
+kubectl get nodes
+```
+
+2. Construir y cargar imagenes locales:
+
+```powershell
+docker compose -f docker/compose.yaml --env-file .env build
+kind load docker-image apf2/backend-enao:2.0-apf2 apf2/aspefo-demo:2.0-apf2 --name apf2-aspefo
+```
+
+3. Validar manifiestos con salida compacta:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\validar-k8s-manifiestos.ps1
+```
+
+4. Crear secretos desde `.env`:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\configurar-k8s-secrets.ps1
+```
+
+5. Desplegar con Kustomize:
+
+```powershell
+kubectl apply -k infra/k8s/overlays/local
+```
+
+6. Estado y acceso:
+
+```bash
+kubectl -n apf2-aspefo get pods,services,pvc
+kubectl -n apf2-aspefo rollout status deployment/backend --timeout=180s
+```
+
+7. Verificacion rapida del cluster:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verificar-k8s.ps1
+```
+
+Con el overlay local, los bordes publicos quedan en:
+
+| Componente | URL |
+|---|---|
+| Portal | http://localhost:30080 |
+| Mesa de ayuda | http://localhost:30081/open.php |
+| Grafana | http://localhost:30100 |
+
+Para probar el backend sin exponerlo, usa:
+
+```powershell
+kubectl -n apf2-aspefo port-forward svc/backend 8080:8080
+```
 
 Backend, con base de datos H2 en memoria y datos de ejemplo:
 
@@ -218,10 +301,10 @@ proyecto: todo el codigo se versiona en UTF-8 sin BOM.
 ### 6.3 Mesa de ayuda (RF-09)
 
 ```bash
-bash scripts/verificar-rf09.sh http://localhost:8081/login
+bash scripts/verificar-rf09.sh http://localhost:8081
 ```
 
-La mesa de ayuda queda publicada en `http://localhost:8081/login` y el portal enlaza a este borde dedicado.
+La mesa de ayuda queda publicada en `http://localhost:8081/open.php` y el portal enlaza a este borde dedicado.
 
 ### 6.3 Verificacion de monitoreo
 
@@ -235,6 +318,12 @@ El stack de monitoreo local usa Prometheus y Grafana definidos en
 ```bash
 docker compose -f docker/compose-monitoring.yaml --env-file .env up -d
 ```
+
+Ademas de metricas del backend, el portal captura errores de JavaScript,
+recursos y llamadas API con `app/aspefo-demo/src/lib/clientTelemetry.ts`.
+Los eventos se envian a `POST /api/client-logs`, se registran como logs sin
+datos personales y se convierten en la metrica Prometheus
+`aspefo_client_errors_total`.
 
 ### 6.4 Comprobaciones manuales de la aplicacion
 
@@ -310,10 +399,11 @@ El proyecto distingue tres estados. Este es el estado verificable en la version 
 | RF-03 documentos | **IMPLEMENTADO** | Subida, validacion de contenido y tamano, SHA-256, revision y persistencia verificadas por E-07. |
 | RF-04 comprobante | **IMPLEMENTADO** | Generacion de PDF, serial, hash, verificacion publica y anulacion verificadas por E-07. |
 | RF-08 reportes | **IMPLEMENTADO** | Agregaciones por estado, periodo, sede e institucion y exportaciones verificadas por E-07. |
-| RF-09 mesa de ayuda | **PARCIALMENTE IMPLEMENTADO** | FreeScout tiene compose, red y volumen; falta el ticket extremo a extremo desde el portal. |
+| RF-09 mesa de ayuda | **PARCIALMENTE IMPLEMENTADO** | osTicket tiene Compose y Kind desplegados, con red y PVC; falta el ticket extremo a extremo desde el portal. |
 | Portal institucional | **IMPLEMENTADO** | Frontend React compilado, 0 errores de TypeScript. |
 | VPC de AWS, RDS, ALB, NAT | **SIMULADO** | Definido en `infra/cloud/` con Terraform; no desplegado en AWS. |
-| Monitoreo y alertas | **IMPLEMENTADO LOCALMENTE** | Prometheus y Grafana local; backend expone `/actuator/prometheus`. Falta ejecutar la corrida final de evidencia. |
+| Monitoreo y alertas | **IMPLEMENTADO LOCALMENTE** | Prometheus/Grafana activos; backend y errores del navegador (`aspefo_client_errors_total`). Falta captura formal del dashboard/regla. |
+| Orquestacion declarativa | **IMPLEMENTADO EN KIND** | Manifiestos en `infra/k8s/`, overlay local, PVC, NetworkPolicies y secretos creados con Kubernetes. |
 
 > No se afirma en ningun documento que exista un despliegue en la nube.
 > Los recursos de AWS son el diseno del destino, no un despliegue

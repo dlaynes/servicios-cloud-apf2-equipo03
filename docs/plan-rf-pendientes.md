@@ -18,7 +18,7 @@ estado en esta version del Proyecto Final:
 | RF-03 | Adjuntar documentos y validar tamano | Implementado y verificado | Usa almacenamiento local persistente en Docker; S3 sigue como diseno productivo. |
 | RF-04 | Comprobante de inscripcion descargable | Implementado y verificado | PDF generado internamente con serial y SHA-256. |
 | RF-08 | Reportes por periodo, sede, institucion y estado | Implementado y verificado | Endpoints y panel listos; falta evidencia de indices/carga. |
-| RF-09 | Mesa de ayuda con tickets | Parcialmente implementado | Cambio de Freshdesk a FreeScout self-hosted; falta caso extremo a extremo. |
+| RF-09 | Mesa de ayuda con tickets | Parcialmente implementado | Cambio de Freshdesk a osTicket self-hosted; falta caso extremo a extremo. |
 
 ---
 
@@ -33,11 +33,11 @@ positivas en `docs/evidencias/E-07-ciclo-funcional-rf.md`.
 | RF-03 | Implementado y verificado | Limites, storage adapter, `DocumentService`/`DocumentController`, panel de documentos, revision administrativa, SHA-256 y validacion por magic bytes | `E-07` |
 | RF-04 | Implementado y verificado | Generacion de PDF, serial, hash, almacenamiento, descarga, anulacion y verificacion publica | `E-07` |
 | RF-08 | Implementado y verificado | Agregaciones, endpoints JSON/CSV/PDF y `ReportsPanel` | `E-07` |
-| RF-09 | Implementado localmente | `docker/compose-helpdesk.yaml`, base y volumen dedicadas para FreeScout, ruta directa `http://localhost:8081/login` y script `verificar-rf09.sh` | Pendiente `E-08` |
+| RF-09 | Implementado localmente | `docker/compose-helpdesk.yaml`, base y volumen dedicadas para osTicket, ruta directa `http://localhost:8081/open.php` y script `verificar-rf09.sh` | Pendiente `E-08` |
 
 Lo que queda pendiente para el Proyecto Final:
 
-- Crear el ticket desde `http://localhost:8081/login`, responderlo desde el rol de personal
+- Crear el ticket desde `http://localhost:8081/open.php`, responderlo desde el rol de personal
   y registrar la persistencia del ticket tras reiniciar su base de datos.
 - Ejecutar los indices de RF-08 con `EXPLAIN` y registrar la mejora.
 - Evaluar cache de resultados en RF-08 si la prueba de carga la justifica.
@@ -381,90 +381,68 @@ volver a verificar antes de fijar la eleccion).
 
 | Proyecto | Licencia | Stack base | Requisitos adicionales | Config por variables de entorno | Integracion con el portal |
 |---|---|---|---|---|---|
-| **Zammad** | AGPL-3.0 | Ruby on Rails | PostgreSQL, Redis, Memcached y (recomendado) Elasticsearch | Muy completa; compose oficial con `.env.dist` | API REST y webhook; Helm chart oficial para Kubernetes |
-| **FreeScout** | AGPL-3.0 | PHP (Laravel) | MySQL/MariaDB o PostgreSQL | Completa; `.env` de Laravel | API, webhooks, modulos, soporte nativo de S3 |
-| **osTicket** | GPL-2.0 | PHP | MySQL 5.5+ | Parcial: instalacion web y `ost-config.php`; menos env-driven | API web, correo, campos propios |
-| **UVdesk Community** | OSL-3.0 | PHP/Symfony | PHP 8.1 + MySQL 5.7 | Completa (installer web y consola) | Soporte de ticket por correo, modulos, API |
+| **osTicket** | GPL-2.0 | PHP | MySQL/MariaDB | La instalacion nativa es web, pero la imagen `restovuds/osticket` automatiza la instalacion con variables | Formulario publico, correo, campos propios |
+| **Zammad** | AGPL-3.0 | Ruby on Rails | PostgreSQL, Redis, Memcached y (recomendado) Elasticsearch | Muy completa; compose oficial con `.env.dist` | API REST y webhook; Helm chart oficial |
+| **UVdesk Community** | OSL-3.0 | PHP/Symfony | PHP 8.1 + MySQL 5.7 | Completa (installer web y consola) | Ticket por correo, modulos, API |
 
-Consideraciones de licencia a documentar en la matriz:
+Consideraciones de licencia:
 
-- **AGPL-3.0** (Zammad y FreeScout): obliga a compartir las
-  modificaciones del proyecto si se ofrece el servicio en red. En un
-  repositorio academico de estudio no es un bloqueo, pero es un punto a
-  declarar.
-- **GPL-2.0** (osTicket): el alcance de copyleft es menor y solo aplica
-  distribucion del binario.
-- **OSL-3.0** (UVdesk): incluye la clausula de *external deployment* que
-  trata como distribucion el ofrecer el servicio en red; requiere
-  atencion adicional.
+- **GPL-2.0** (osTicket): copyleft con alcance menor que AGPL y sin
+  obligar, por si mismo, a compartir la configuracion de un servicio
+  academico ofrecido en red.
+- **AGPL-3.0** (Zammad): exige atencion adicional si se ofrece el
+  servicio en red.
+- **OSL-3.0** (UVdesk): su clausula de *external deployment* puede
+  tratar como distribucion ofrecer el servicio en red.
 
 ### 4.3 Recomendacion
 
-**Primera opcion: FreeScout.** Razones:
+**Opcion seleccionada: osTicket Community.** Razones:
 
-1. Peso minimo: un contenedor PHP + su base de datos, sin Redis
-  obligatorio ni Elasticsearch; cabe en el laboratorio academico.
-2. Configuracion alineada con el patron ya usado en el proyecto: el
-  `.env` de Laravel mapea directamente a las variables de entorno de
-  Compose y del Secret en Kubernetes.
-3. Soporte nativo de almacenamiento S3, lo que permite reutilizar el
-  mismo enfoque del bucket S-02 para los adjuntos de tickets.
-4. Interfaz y API sencillas, con web installer y modulos.
+1. Es una herramienta gratuita, self-hosted y sin modulos pago para el
+   requerimiento basico de tickets.
+2. La imagen `restovuds/osticket` reduce el trabajo de instalacion mediante
+   variables para base de datos, admin, URL, zona horaria e idioma.
+3. Solo requiere PHP y MySQL, sin Redis, Elasticsearch ni servicios
+   obligatorios adicionales; encaja en el laboratorio Docker.
+4. Tiene el formulario publico estable `open.php` y el panel del personal
+   en `scp/login.php`, suficiente para el caso end-to-end exigido.
 
-**Alternativa cuando el alcance crezca: Zammad.** Si se necesitan SLA
-formales, reglas de negocio, multicanalidad (correo/chat/formularios) o
-un modelo de permisos mas rico, Zammad tiene el paquete mas completo y
-un despliegue Compose/Helm maduro. Su costo son los recursos
-(PostgreSQL, Redis, Memcached y Elasticsearch).
+**Alternativa si el alcance crece: Zammad.** Si se requieren SLA formales,
+automatizaciones avanzadas, multicanalidad o un modelo de permisos mas rico,
+Zammad es mas completo, pero a cambio exige mas servicios y recursos.
 
-osTicket y UVdesk quedan como alternativas secundarias: osTicket es muy
-conocido pero su instalacion es menos env-driven, y UVdesk tiene la
-clausula de licencia ya descrita.
-
-### 4.4 Variables de entorno de configuracion (ejemplo con FreeScout)
-
-La lista siguiente es indicativa, no definitiva: cada variable hay que
-confirmarla contra la documentacion oficial antes de fijar la
-configuracion final.
+### 4.4 Variables de entorno de configuracion (osTicket)
 
 | Variable | Uso |
 |---|---|
-| `APP_URL` | URL publica del portal de soporte |
-| `APP_KEY` | Clave de aplicacion (generada una vez, nunca versionada) |
-| `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | Conexion a la base de datos propia de la mesa de ayuda |
-| `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_ENCRYPTION`, `MAIL_FROM_ADDRESS` | Envio y recepcion de correo (tickets entrantes y respuestas) |
-| `SESSION_SECURE_COOKIE`, `APP_DEBUG`, `APP_ENV` | Comportamiento del entorno |
-| `FILESYSTEM_DISK=s3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_BUCKET`, con endpoint configurable | Adjuntos en el bucket de objetos |
+| `OSTICKET_PORT` | Puerto publico dedicado (8081) |
+| `OSTICKET_APP_URL` | URL publica del portal de soporte |
+| `OSTICKET_DB_NAME`, `OSTICKET_DB_USER`, `OSTICKET_DB_PASSWORD` | Base de datos propia de la mesa de ayuda |
+| `OSTICKET_DB_ROOT_PASSWORD` | Contrasena root de la base dedicada |
+| `OSTICKET_ADMIN_EMAIL`, `OSTICKET_ADMIN_USER`, `OSTICKET_ADMIN_PASS` | Administrador inicial de osTicket |
+| `OSTICKET_TIMEZONE`, `OSTICKET_LOCALE` | Zona horaria e idioma |
+| `SMTP_ENABLED`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Envio saliente; deshabilitado para la demo |
 
 El principio es el mismo que en el resto del proyecto: los secretos
-viven en el archivo `.env` (fuera del repositorio) y en
-`config/ejemplos.env` se documentan los marcadores de posicion, de modo
-que la configuracion quede versionada sin credenciales.
+viven en `.env` (fuera del repositorio), mientras que `config/ejemplos.env`
+documenta los marcadores de posicion.
 
 ### 4.5 Integracion con la arquitectura propuesta
 
-1. **Servicio nuevo en `docker/compose.yaml`** (o en un compose separado
-   `docker/compose-helpdesk.yaml` que se levanta junto con el principal):
-   contenedor de la mesa de ayuda y, si el proyecto lo exige, su propia
-   base de datos.
-2. **Red**: la mesa de ayuda se une a `apf2_private` para hablar con su
-    base de datos, y el propio servicio queda publicado en el host con el puerto dedicado 8081.
-    El acceso del usuario se hace por `http://localhost:8081/login`.
-
-3. **Persistencia propia**: un volumen para la base de datos de la mesa
-   de ayuda y otro para sus adjuntos, de modo que no se compartan
-   volumes con la base de datos de la aplicacion.
-4. **Healthcheck**: en el contenedor de la mesa de ayuda se configura un
-   healthcheck propio (por ejemplo `GET /health` o una URL de login), de
-   modo que el proxy no enrute a un contenedor caido.
-5. **Integracion funcional con el portal**:
-   - Enlace "Mesa de ayuda" en el menu del portal para el usuario final.
-   - Registro opcional de la creacion de tickets via la API de la
-     herramienta, si el portal quiere mostrar el ultimo ticket abierto
-     del usuario.
-6. **Mantenimiento**: respaldos de su base de datos y de sus adjuntos,
-   y versionado de imagenes, tal como se planifico para los demas
-   servicios.
+1. **Servicio separado en `docker/compose-helpdesk.yaml`**: contenedor de
+   osTicket y su base de datos dedicada.
+2. **Red**: `helpdesk-db` queda en `apf2_private`; osTicket une
+   `apf2_private` con `apf2_public` y publica solo el puerto 8081.
+3. **Persistencia propia**: `apf2_osticket_db_data` para los tickets y
+   `apf2_osticket_data` para los logs de la mesa de ayuda.
+4. **Healthcheck**: el contenedor verifica `GET /open.php`, la ruta del
+   formulario publico de creacion de tickets.
+5. **Integracion funcional con el portal**: el menu "Soporte" y la ruta
+   `/soporte` redirigen al enlace externo
+   `http://localhost:8081/open.php`.
+6. **Mantenimiento**: respaldar `apf2_osticket_db_data`, fijar una version
+   de imagen y probar la persistencia tras reiniciar `helpdesk-db`.
 
 ### 4.6 Riesgos de implementacion
 

@@ -2,7 +2,7 @@
 
 **Que demuestra:** como cambia la respuesta ante carga con la configuracion actual y con mas instancias/recursos backend.
 
-**Estado actual:** script de carga listo; falta ejecutar y registrar dos corridas comparables.
+**Estado actual:** verificada con corridas base y escalada; 0 errores y metricas registradas en logs.
 
 ## Procedimiento
 
@@ -36,3 +36,15 @@ bash scripts/prueba-carga.sh http://localhost:8080/api/health 40
 5. Comparar p50, p95 y tasa de error entre las dos corridas.
 
 **Criterio de cierre:** existe una comparacion de datos medidos, con la misma metodologia, carga y duracion.
+
+
+## Resultados registrados
+
+| Escenario | Metodo | Metrica | Resultado |
+|---|---|---|---|
+| Corrida base | 40 iteraciones a `/api/health` | p50 / p95 | 3.361 ms / 3.645 ms |
+| Corrida escalada | 40 iteraciones a `/api/health` con 2 replicas | p50 / p95 | 8.445 ms / 13.830 ms |
+| Errores | Total en ambas corridas | Tasa de error | 0 |
+| Consumo | `docker stats --no-stream` | CPU y memoria | Capturado en logs base/final |
+
+Log base: `E-10-escalabilidad-base.log`. Log escalado: `E-10-escalabilidad-final.log`.
