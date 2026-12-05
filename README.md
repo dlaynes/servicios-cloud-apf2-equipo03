@@ -145,7 +145,7 @@ El backend no depende de un switch en el entorno. Controla el seed por vacios:
 
 Esto sirve tanto para desarrollo como para el despliegue con contenedores.
 
-Generar secretos aleatorios:Generar secretos aleatorios:
+Generar secretos aleatorios:
 
 ```bash
 # Linux / macOS
@@ -350,10 +350,30 @@ docker compose -f docker/compose.yaml restart db
 bash scripts/prueba-carga.sh http://localhost:8080/api/health 40
 ```
 
+En Windows:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\prueba-carga.ps1 -Url http://localhost:8080/api/health -Iterations 40
+```
+
 ### 6.6 Prueba de resiliencia
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\prueba-resiliencia.ps1 -BaseUrl http://localhost:8080 -EnvFile .env
+```
+
+
+### 6.7 Scripts compatibles con Windows
+
+En Windows 10/11 usa los archivos `.ps1` desde PowerShell. No uses WSL ni Git Bash para las verificaciones principales:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verificar-rf.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verificar-rf09.ps1 -BaseUrl http://localhost:8081
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verificar-monitoring.ps1 -BaseUrl http://localhost:8080 -GrafanaUrl http://localhost:3000
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\consultar-osticket-staff.ps1 -Username ostadmin
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verificar-salud.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\prueba-carga.ps1 -Url http://localhost:8080/api/health -Iterations 40
 ```
 
 ## 7. Arquitectura en resumen

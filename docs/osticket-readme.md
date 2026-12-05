@@ -1,4 +1,4 @@
-# osTicket en `restovuds/osticket`
+﻿# osTicket en `restovuds/osticket`
 
 La imagen `restovuds/osticket:1.18.4-php8.4.27` ejecuta la edicion
 Community de osTicket y instala la aplicacion automaticamente desde
@@ -69,13 +69,38 @@ Si el login falla aunque las credenciales parezcan correctas, revisa la tabla
 de staff. Esto ayuda a confirmar si el admin existe y sigue activo:
 
 ```powershell
-'SELECT username,email,isactive,LEFT(passwd,20) FROM ost_staff;' |
-  docker compose -f docker/compose-helpdesk.yaml --env-file .env exec -T helpdesk-db sh -lc 'mysql -u root -p"$MYSQL_ROOT_PASSWORD" osticket'
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\consultar-osticket-staff.ps1 -Username ostadmin
 ```
 
-Si la fila de `ostadmin` no aparece o su contrasena_hash no corresponde al
-valor actual de `OSTICKET_ADMIN_PASS`, el volumen conserva un despliegue
-anterior. En un entorno de prueba puedes recrear el volumen:
+Si usas el comando directo, envia el SQL por stdin y usa `exec -i -T`:
+
+```powershell
+"SELECT username,email,isactive,LEFT(passwd,24) FROM ost_staff WHERE username='ostadmin';" |
+  docker compose -f docker/compose-helpdesk.yaml --env-file .env exec -i -T helpdesk-db sh -lc 'mysql -u root -p"$MYSQL_ROOT_PASSWORD" osticket'
+```
+
+
+Si la fila existe pero el login sigue fallando, la causa mas comun es que
+el volumen conserva el hash de una instalacion o prueba anterior o de una
+contrasena con un `\r` final. Verifica la contrasena que llego al hash:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verificar-osticket-admin.ps1
+```
+
+El script imprime `MATCH` si la contrasena actual de `.env` corresponde al
+hash guardado, y `MISMATCH` si no coincide.
+
+Para mantener el esquema y los tickets, puedes restablecer el hash del staff con:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\restablecer-osticket-admin.ps1
+```
+
+El script usa el valor actual de `OSTICKET_ADMIN_PASS` y no lo imprime.
+Solo cambia el hash e `isactive` en `ost_staff`.
+
+Si prefieres limpiar el volumen en un entorno de prueba:
 
 ```bash
 docker compose -f docker/compose-helpdesk.yaml --env-file .env down -v

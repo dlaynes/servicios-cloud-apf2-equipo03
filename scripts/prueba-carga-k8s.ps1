@@ -32,7 +32,7 @@ try {
     kubectl -n $Namespace apply -f infra/k8s/loadtest.yaml -n $Namespace
     Test-LastExit "No se pudo aplicar el Job de carga"
 
-    Write-Host "Esperando la corrida de K6 (hasta $TimeoutSec s)..."
+    Write-Host "Esperando la ejecucion de K6 (hasta $TimeoutSec s)..."
     kubectl -n $Namespace wait --for=condition=complete job/apf2-loadtest --timeout="$($TimeoutSec)s"
     if ($LASTEXITCODE -ne 0) { throw "El Job de carga no completo en $TimeoutSec s" }
 
